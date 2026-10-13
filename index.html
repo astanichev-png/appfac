@@ -28,6 +28,7 @@
             --danger-color: #ff3b30;
             --purple-color: #5856d6;
             --info-color: #5ac8fa;
+            --secondary-color: #8e8e93;
         }
 
         body {
@@ -52,6 +53,11 @@
                 display: grid;
                 grid-template-columns: 1fr 1fr;
                 gap: 20px;
+            }
+            .grid-3 {
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 15px;
             }
         }
 
@@ -117,7 +123,9 @@
         .btn-block { width: 100%; margin-top: 10px; }
         .btn-pdf { background-color: var(--success-color); }
         .btn-ubl { background-color: var(--purple-color); }
+        .btn-api { background-color: var(--primary-color); }
         .btn-backup { background-color: var(--warning-color); }
+        .btn-new { background-color: var(--secondary-color); }
         .btn-import { background-color: var(--info-color); color: #1c1c1e; text-align: center; display: inline-block; font-weight: 600; cursor: pointer; padding: 10px 20px; border-radius: 8px; }
         .btn-danger { background-color: var(--danger-color); }
 
@@ -167,7 +175,8 @@
                 <div class="form-group"><input id="bedrijfNaam" placeholder="Bedrijfsnaam"></div>
                 <div class="form-group"><input id="bedrijfAdres" placeholder="Adres"></div>
                 <div class="form-group"><input id="bedrijfIBAN" placeholder="IBAN"></div>
-                <div class="form-group"><input id="bedrijfBTW" placeholder="BTW-nummer"></div>
+                <div class="form-group"><input id="bedrijfBTW" placeholder="BTW-nummer (bijv. NL123456789B01)"></div>
+                <div class="form-group"><input id="bedrijfKVK" placeholder="KVK-nummer (bijv. 12345678)"></div>
             </div>
             <div class="flex-item">
                 <h3>Klant & Datum</h3>
@@ -183,9 +192,24 @@
         </div>
     </div>
 
+    <!-- API Instellingen -->
+    <div class="card">
+        <h3>API Integratie / Automatisch Factureren</h3>
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="apiEndpoint">API Endpoint URL</label>
+                <input id="apiEndpoint" placeholder="https://api.jouw-boekhouding.nl/v1/invoices">
+            </div>
+            <div class="form-group">
+                <label for="apiKey">API Key / Authorization Token (Optioneel)</label>
+                <input id="apiKey" type="password" placeholder="Bearer eyJhbGciOi...">
+            </div>
+        </div>
+    </div>
+
     <!-- Factuur Regels Bouwer -->
     <div class="card">
-        <div class="grid-2">
+        <div class="grid-3">
             <div class="form-group">
                 <label for="betaling">Betalingstermijn</label>
                 <select id="betaling">
@@ -197,6 +221,10 @@
             <div class="form-group">
                 <label for="factuurReferentie">Referentie / Project</label>
                 <input id="factuurReferentie" placeholder="Bijv. Project X">
+            </div>
+            <div class="form-group">
+                <label for="sapOrder">SAP / Inkooporder (UU)</label>
+                <input id="sapOrder" placeholder="Bijv. 4500123456">
             </div>
         </div>
 
@@ -226,7 +254,9 @@
     <!-- Actie Knoppen -->
     <div class="flex-group">
         <button type="button" class="btn-pdf" id="btnExportPDF">📄 PDF DOWNLOAD</button>
-        <button type="button" class="btn-ubl" id="btnExportUBL">🤖 E-FACTUUR (UBL/XML)</button>
+        <button type="button" class="btn-ubl" id="btnExportUBL">🤖 PEPPOL E-FACTUUR (UBL/XML)</button>
+        <button type="button" class="btn-api" id="btnSendAPI">🚀 VERSTUUR VIA API</button>
+        <button type="button" class="btn-new" id="btnNieuweFactuur">➕ Nieuwe Factuur</button>
         <button type="button" class="btn-backup" id="btnExportDB">💾 Backup Downloaden</button>
         <label for="importInput" class="btn-import">📂 Import Database</label>
         <input type="file" id="importInput" accept=".json">
@@ -251,13 +281,22 @@
         <div class="grid-2" style="margin-bottom: 15px;">
             <div class="form-group"><input id="kNaam" placeholder="Naam"></div>
             <div class="form-group"><input id="kAdres" placeholder="Adres"></div>
-            <div class="form-group"><input id="kContact" placeholder="Contact"></div>
+            <div class="form-group"><input id="kContact" placeholder="Contactpersoon / T.a.v."></div>
+            <div class="form-group"><input id="kBtw" placeholder="BTW-nummer (bijv. NL123456789B01)"></div>
+            <div class="form-group"><input id="kKvk" placeholder="KVK-nummer (bijv. 12345678)"></div>
             <div class="form-group"><button type="button" id="btnKlantToevoegen" class="btn-block">Klant Toevoegen</button></div>
         </div>
         <div style="overflow-x: auto;">
             <table id="klantenTabel">
                 <thead>
-                    <tr><th>Naam</th><th>Adres</th><th>Contact</th><th>Actie</th></tr>
+                    <tr>
+                        <th>Naam</th>
+                        <th>Adres</th>
+                        <th>Contact</th>
+                        <th>BTW-nr</th>
+                        <th>KVK-nr</th>
+                        <th>Actie</th>
+                    </tr>
                 </thead>
                 <tbody></tbody>
             </table>
@@ -281,12 +320,24 @@
 <script>
 let klanten = JSON.parse(localStorage.getItem("klanten") || "[]");
 let facturen = JSON.parse(localStorage.getItem("facturen") || "[]");
-let nummer = parseInt(localStorage.getItem("factuurnr")) || 6374;
+let nummer = bepaalVolgendNummer();
 let bedrijf = JSON.parse(localStorage.getItem("bedrijf") || "{}");
+let apiConfig = JSON.parse(localStorage.getItem("apiConfig") || "{}");
 
 const $ = id => document.getElementById(id);
 
+function bepaalVolgendNummer() {
+    let opgeslagen = parseInt(localStorage.getItem("factuurnr")) || 6374;
+    if (facturen.length > 0) {
+        const maxHistorieNr = Math.max(...facturen.map(f => parseInt(f.nr) || 0));
+        return Math.max(maxHistorieNr + 1, opgeslagen);
+    }
+    return opgeslagen;
+}
+
 function init() {
+    nummer = bepaalVolgendNummer();
+
     $("klantSelect").innerHTML = `<option value="">Kies klant</option>` +
         klanten.map((k, i) => `<option value="${i}">${k.naam}</option>`).join("");
     
@@ -300,24 +351,35 @@ function init() {
     $("bedrijfAdres").value = bedrijf.adres || "";
     $("bedrijfIBAN").value = bedrijf.iban || "";
     $("bedrijfBTW").value = bedrijf.btw || "";
+    $("bedrijfKVK").value = bedrijf.kvk || "";
+
+    $("apiEndpoint").value = apiConfig.endpoint || "";
+    $("apiKey").value = apiConfig.key || "";
 
     updateAllLists();
 }
 
 function setupEventListeners() {
-    ["bedrijfNaam", "bedrijfAdres", "bedrijfIBAN", "bedrijfBTW"].forEach(id => {
+    ["bedrijfNaam", "bedrijfAdres", "bedrijfIBAN", "bedrijfBTW", "bedrijfKVK"].forEach(id => {
         $(id).addEventListener("input", saveBedrijf);
+    });
+
+    ["apiEndpoint", "apiKey"].forEach(id => {
+        $(id).addEventListener("input", saveApiConfig);
     });
 
     $("klantSelect").addEventListener("change", updatePreview);
     $("datum").addEventListener("change", updatePreview);
     $("betaling").addEventListener("change", updatePreview);
     $("factuurReferentie").addEventListener("input", updatePreview);
+    $("sapOrder").addEventListener("input", updatePreview);
 
     $("btnRegelToevoegen").addEventListener("click", () => regelToevoegen());
     $("btnKlantToevoegen").addEventListener("click", klantToevoegen);
     $("btnExportPDF").addEventListener("click", exportFactuur);
     $("btnExportUBL").addEventListener("click", exportUBL);
+    $("btnSendAPI").addEventListener("click", verstuurViaAPI);
+    $("btnNieuweFactuur").addEventListener("click", nieuweFactuurFormulier);
     $("btnExportDB").addEventListener("click", exportDatabase);
     $("importInput").addEventListener("change", importDatabase);
 }
@@ -329,15 +391,37 @@ function updateAllLists() {
     updateStatistieken();
 }
 
+function nieuweFactuurFormulier() {
+    if (confirm("Wil je een schone nieuwe factuur starten met het volgende factuurnummer?")) {
+        nummer = bepaalVolgendNummer();
+        $("factuurNr").innerText = nummer;
+        $("klantSelect").value = "";
+        $("factuurReferentie").value = "";
+        $("sapOrder").value = "";
+        document.querySelector("#regelsTabel tbody").innerHTML = "";
+        regelToevoegen();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
 function saveBedrijf() {
     bedrijf = {
         naam: $("bedrijfNaam").value,
         adres: $("bedrijfAdres").value,
         iban: $("bedrijfIBAN").value,
-        btw: $("bedrijfBTW").value
+        btw: $("bedrijfBTW").value,
+        kvk: $("bedrijfKVK").value
     };
     localStorage.setItem("bedrijf", JSON.stringify(bedrijf));
     updatePreview();
+}
+
+function saveApiConfig() {
+    apiConfig = {
+        endpoint: $("apiEndpoint").value.trim(),
+        key: $("apiKey").value.trim()
+    };
+    localStorage.setItem("apiConfig", JSON.stringify(apiConfig));
 }
 
 function updateStatistieken() {
@@ -374,19 +458,21 @@ function klantToevoegen() {
     const naam = $("kNaam").value.trim();
     const adres = $("kAdres").value.trim();
     const contact = $("kContact").value.trim();
+    const btw = $("kBtw").value.trim();
+    const kvk = $("kKvk").value.trim();
 
     if (!naam) return alert("Naam verplicht");
 
-    klanten.push({ naam, adres, contact });
+    klanten.push({ naam, adres, contact, btw, kvk });
     localStorage.setItem("klanten", JSON.stringify(klanten));
     
     $("kNaam").value = "";
     $("kAdres").value = "";
     $("kContact").value = "";
+    $("kBtw").value = "";
+    $("kKvk").value = "";
     
-    $("klantSelect").innerHTML = `<option value="">Kies klant</option>` +
-        klanten.map((k, i) => `<option value="${i}">${k.naam}</option>`).join("");
-    updateKlantenLijst();
+    init();
 }
 
 function updateKlantenLijst() {
@@ -396,9 +482,11 @@ function updateKlantenLijst() {
     klanten.forEach((k, i) => {
         const row = tbody.insertRow();
         row.innerHTML = `
-            <td><input type="text" id="editKNaam-${i}" value="${k.naam}" style="width:90%"></td>
-            <td><input type="text" id="editKAdres-${i}" value="${k.adres}" style="width:90%"></td>
-            <td><input type="text" id="editKContact-${i}" value="${k.contact}" style="width:90%"></td>
+            <td><input type="text" id="editKNaam-${i}" value="${k.naam || ''}" style="width:90%"></td>
+            <td><input type="text" id="editKAdres-${i}" value="${k.adres || ''}" style="width:90%"></td>
+            <td><input type="text" id="editKContact-${i}" value="${k.contact || ''}" style="width:90%"></td>
+            <td><input type="text" id="editKBtw-${i}" value="${k.btw || ''}" style="width:90%"></td>
+            <td><input type="text" id="editKKvk-${i}" value="${k.kvk || ''}" style="width:90%"></td>
             <td><button type="button" class="btnSaveKlant" data-index="${i}">💾</button></td>
         `;
     });
@@ -415,6 +503,8 @@ function saveKlantWijziging(index) {
     klanten[index].naam = $(`editKNaam-${index}`).value;
     klanten[index].adres = $(`editKAdres-${index}`).value;
     klanten[index].contact = $(`editKContact-${index}`).value;
+    klanten[index].btw = $(`editKBtw-${index}`).value;
+    klanten[index].kvk = $(`editKKvk-${index}`).value;
     localStorage.setItem("klanten", JSON.stringify(klanten));
     init();
 }
@@ -459,6 +549,7 @@ function updatePreview() {
     const klant = klanten[idx];
     const tot = parseFloat($("tot").innerText) || 0;
     const ref = $("factuurReferentie").value;
+    const sap = $("sapOrder").value;
 
     let html = `
         <div style="font-family:'Inter',sans-serif; font-size:24px; font-weight:800; color:#1c1c1e; margin-bottom:15px; letter-spacing:-1px;">CHEV-A</div>
@@ -467,10 +558,19 @@ function updatePreview() {
     `;
     
     if (klant) {
-        html += `${klant.naam}<br>${klant.adres}<br><br>`;
+        html += `<b>${klant.naam}</b><br>${klant.adres || ''}<br>`;
+        if (klant.btw) html += `BTW: ${klant.btw}<br>`;
+        if (klant.kvk) html += `KVK: ${klant.kvk}<br>`;
+        html += `<br>`;
     }
     if (ref) {
-        html += `<b>Referentie:</b> ${ref}<br><br>`;
+        html += `<b>Referentie:</b> ${ref}<br>`;
+    }
+    if (sap) {
+        html += `<b>SAP Inkooporder:</b> ${sap}<br>`;
+    }
+    if (ref || sap) {
+        html += `<br>`;
     }
 
     html += `<table><thead><tr><th>Omschrijving</th><th>Aantal</th><th>Prijs</th><th>Totaal</th></tr></thead><tbody>`;
@@ -488,7 +588,7 @@ function updatePreview() {
     $("previewContent").innerHTML = html;
 }
 
-function maakPDF(nr, dRaw, k, regels, ref) {
+function maakPDF(nr, dRaw, k, regels, ref, sap) {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: "pt", format: "a4" });
     const marginLeft = 40;
@@ -496,21 +596,17 @@ function maakPDF(nr, dRaw, k, regels, ref) {
     const pageHeight = pdf.internal.pageSize.height;
     let y = 50;
 
-    // --- KOPTEKST / HEADER ---
-    // "CHEV-A" en "FACTUUR" uitgelijnd op dezelfde horizontale lijn (y = 50)
     pdf.setFont("Helvetica", "bold");
     pdf.setFontSize(22);
     pdf.setTextColor(28, 28, 30);
     pdf.text("CHEV-A", marginLeft, y);
 
-    // "FACTUUR" iets kleiner en rechts uitgelijnd
     pdf.setFontSize(16);
     pdf.setTextColor(100, 100, 100);
     pdf.text("FACTUUR", marginRight, y, { align: "right" });
 
-    y += 35; // Ruimte onder de koptekst
+    y += 35;
 
-    // Factuurgegevens
     pdf.setFontSize(10);
     pdf.setTextColor(0, 0, 0);
     pdf.setFont("Helvetica", "bold");
@@ -531,20 +627,32 @@ function maakPDF(nr, dRaw, k, regels, ref) {
     pdf.text(`${$("betaling").value}`, marginLeft + 85, y);
     
     y += 40;
-    // Klantgegevens
     pdf.setFont("Helvetica", "bold");
     pdf.text(k.naam || "", marginLeft, y);
     pdf.setFont("Helvetica", "normal");
     pdf.text(k.adres || "", marginLeft, y + 14);
-    pdf.text(`T.a.v.: ${k.contact || ""}`, marginLeft, y + 28);
-
-    y += 60;
-    if (ref) { 
-        pdf.text(`Referentie: ${ref}`, marginLeft, y); 
-        y += 20; 
+    
+    let subOffset = 28;
+    if (k.contact) {
+        pdf.text(`T.a.v.: ${k.contact}`, marginLeft, y + subOffset);
+        subOffset += 14;
+    }
+    if (k.btw) {
+        pdf.text(`BTW-nr: ${k.btw}`, marginLeft, y + subOffset);
+        subOffset += 14;
     }
 
-    // Tabelkop Functie
+    y += subOffset + 25;
+    if (ref) { 
+        pdf.text(`Referentie: ${ref}`, marginLeft, y); 
+        y += 15; 
+    }
+    if (sap) {
+        pdf.text(`SAP Inkooporder: ${sap}`, marginLeft, y);
+        y += 15;
+    }
+    y += 10;
+
     function tekenTabelKop(posY) {
         pdf.setFillColor(235, 235, 240);
         pdf.rect(marginLeft, posY, marginRight - marginLeft, 20, 'F');
@@ -560,13 +668,11 @@ function maakPDF(nr, dRaw, k, regels, ref) {
     y += 35;
     pdf.setFont("Helvetica", "normal");
 
-    // Factuurregels
     regels.forEach((r) => {
         const totaal = (parseFloat(r.a) * parseFloat(r.p)).toFixed(2);
         const lines = pdf.splitTextToSize(r.o || "", 280);
         const rowHeight = (lines.length * 12) + 10;
 
-        // Controleer of de regel past (rekening houdend met het vaste voetstuk onderaan)
         if (y + rowHeight > pageHeight - 110) {
             pdf.addPage();
             y = 50;
@@ -586,7 +692,6 @@ function maakPDF(nr, dRaw, k, regels, ref) {
         y += rowHeight + 4;
     });
 
-    // Subtotaal & Totalen
     if (y + 90 > pageHeight - 110) {
         pdf.addPage();
         y = 50;
@@ -607,19 +712,14 @@ function maakPDF(nr, dRaw, k, regels, ref) {
     pdf.text("Totaalbedrag:", 460, y, { align: "right" });
     pdf.text(`€ ${$("tot").innerText}`, marginRight - 5, y, { align: "right" });
 
-    // --- VAST VOETSTUK (FOOTER) OP ELKE PAGINA ---
     const totalPages = pdf.internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
         pdf.setPage(i);
-        
         const footerY = pageHeight - 50;
-
-        // Nette scheidingslijn boven de footer
         pdf.setDrawColor(200, 200, 200);
         pdf.setLineWidth(0.75);
         pdf.line(marginLeft, footerY - 15, marginRight, footerY - 15);
 
-        // Bedrijfsgegevens
         pdf.setFontSize(9);
         pdf.setTextColor(80, 80, 80);
         pdf.setFont("Helvetica", "bold");
@@ -628,95 +728,299 @@ function maakPDF(nr, dRaw, k, regels, ref) {
         pdf.setFont("Helvetica", "normal");
         pdf.text(bedrijf.adres || "", marginLeft, footerY + 12);
         
-        const footerInfo = `IBAN: ${bedrijf.iban || "-"}   |   BTW: ${bedrijf.btw || "-"}`;
+        const footerInfo = `IBAN: ${bedrijf.iban || "-"}   |   BTW: ${bedrijf.btw || "-"}   |   KVK: ${bedrijf.kvk || "-"}`;
         pdf.text(footerInfo, marginLeft, footerY + 24);
 
-        // Paginanummering rechts onderaan
         pdf.text(`Pagina ${i} van ${totalPages}`, marginRight, footerY + 24, { align: "right" });
     }
 
     pdf.save(`Factuur-${nr}.pdf`);
 }
 
-function exportFactuur() {
+function getHuidigeFactuurData() {
+    saveBedrijf();
     const idx = $("klantSelect").value;
-    if (idx === "") return alert("Selecteer klant");
-    
+    if (idx === "") return null;
+
     const klant = klanten[idx];
     const datum = $("datum").value;
     const ref = $("factuurReferentie").value;
+    const sap = $("sapOrder").value;
     
     const regels = [...document.querySelectorAll("#regelsTabel tbody tr")].map(row => {
         const inputs = row.querySelectorAll("input");
         return { o: inputs[0].value, a: inputs[1].value, p: inputs[2].value };
     });
 
-    maakPDF(nummer, datum, klant, regels, ref);
-    
-    const fData = {
+    return {
         nr: nummer,
         datumRaw: datum,
         datumNice: formatteerDatum(datum),
         klant,
+        bedrijf,
         regels,
-        tot: $("tot").innerText,
         sub: $("sub").innerText,
+        btw: $("btw").innerText,
+        tot: $("tot").innerText,
         referentie: ref,
+        sapOrder: sap,
         termijn: $("betaling").value
     };
+}
 
-    const bestaandeIndex = facturen.findIndex(f => f.nr === nummer);
+function slaFactuurOpInHistorie(fData) {
+    const bestaandeIndex = facturen.findIndex(f => f.nr === fData.nr);
     if (bestaandeIndex !== -1) {
         facturen[bestaandeIndex] = fData;
     } else {
         facturen.push(fData); 
-        nummer++; 
-        localStorage.setItem("factuurnr", nummer);
     }
 
+    let volgendNummer = parseInt(nummer) + 1;
+    localStorage.setItem("factuurnr", volgendNummer);
     localStorage.setItem("facturen", JSON.stringify(facturen));
+    
     init();
+}
+
+function exportFactuur() {
+    const fData = getHuidigeFactuurData();
+    if (!fData) return alert("Selecteer klant");
+
+    maakPDF(fData.nr, fData.datumRaw, fData.klant, fData.regels, fData.referentie, fData.sapOrder);
+    slaFactuurOpInHistorie(fData);
 
     setTimeout(() => {
-        alert("📊 Factuur opgeslagen in historie!");
+        alert("📊 Factuur opgeslagen in historie en nummer verhoogd!");
     }, 500);
 }
 
+async function verstuurViaAPI() {
+    const endpoint = $("apiEndpoint").value.trim();
+    if (!endpoint) return alert("Vul a.u.b. eerst een API Endpoint URL in.");
+
+    const fData = getHuidigeFactuurData();
+    if (!fData) return alert("Selecteer eerst een klant.");
+
+    const btn = $("btnSendAPI");
+    btn.disabled = true;
+    btn.innerText = "⏳ Verzenden...";
+
+    const headers = {
+        "Content-Type": "application/json"
+    };
+
+    const token = $("apiKey").value.trim();
+    if (token) {
+        headers["Authorization"] = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
+    }
+
+    try {
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(fData)
+        });
+
+        if (response.ok) {
+            alert(`✅ Factuur ${fData.nr} succesvol verzonden via API!`);
+            slaFactuurOpInHistorie(fData);
+        } else {
+            const errText = await response.text();
+            alert(`❌ Fout bij verzenden (${response.status}): ${errText}`);
+        }
+    } catch (err) {
+        alert(`❌ Netwerk- of CORS-fout bij API-verzoek: ${err.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "🚀 VERSTUUR VIA API";
+    }
+}
+
 function exportUBL() {
+    saveBedrijf();
     const idx = $("klantSelect").value;
     if (idx === "") return alert("Selecteer eerst een klant");
     
     const k = klanten[idx];
     const datum = $("datum").value;
     const ref = $("factuurReferentie").value || "Geen referentie";
-    const sub = $("sub").innerText;
-    const btw = $("btw").innerText;
-    const tot = $("tot").innerText;
+    const sap = $("sapOrder").value.trim();
+    const sub = parseFloat($("sub").innerText).toFixed(2);
+    const btw = parseFloat($("btw").innerText).toFixed(2);
+    const tot = parseFloat($("tot").innerText).toFixed(2);
+
+    let vervalDatum = datum;
+    if ($("betaling").value.includes("30")) {
+        let d = new Date(datum);
+        d.setDate(d.getDate() + 30);
+        vervalDatum = d.toISOString().split('T')[0];
+    } else {
+        let d = new Date(datum);
+        d.setDate(d.getDate() + 14);
+        vervalDatum = d.toISOString().split('T')[0];
+    }
 
     let regelsXml = "";
     document.querySelectorAll("#regelsTabel tbody tr").forEach((row, index) => {
         const inputs = row.querySelectorAll("input");
         const omschrijving = inputs[0].value || "Dienst";
-        const aantal = inputs[1].value || 0;
-        const prijs = inputs[2].value || 0;
-        const regelTotaal = (parseFloat(aantal) * parseFloat(prijs)).toFixed(2);
+        const aantal = parseFloat(inputs[1].value) || 0;
+        const prijs = parseFloat(inputs[2].value) || 0;
+        const regelTotaal = (aantal * prijs).toFixed(2);
 
-        regelsXml += `<cac:InvoiceLine><cbc:ID>${index + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="HUR">${aantal}</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="EUR">${regelTotaal}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${omschrijving}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>21</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">${prijs}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`;
+        regelsXml += `
+    <cac:InvoiceLine>
+        <cbc:ID>${index + 1}</cbc:ID>
+        <cbc:InvoicedQuantity unitCode="H87">${aantal}</cbc:InvoicedQuantity>
+        <cbc:LineExtensionAmount currencyID="EUR">${regelTotaal}</cbc:LineExtensionAmount>
+        <cac:Item>
+            <cbc:Name>${omschrijving}</cbc:Name>
+            <cac:ClassifiedTaxCategory>
+                <cbc:ID>S</cbc:ID>
+                <cbc:Percent>21</cbc:Percent>
+                <cac:TaxScheme>
+                    <cbc:ID>VAT</cbc:ID>
+                </cac:TaxScheme>
+            </cac:ClassifiedTaxCategory>
+        </cac:Item>
+        <cac:Price>
+            <cbc:PriceAmount currencyID="EUR">${prijs.toFixed(2)}</cbc:PriceAmount>
+        </cac:Price>
+    </cac:InvoiceLine>`;
     });
 
+    const supplierBtw = bedrijf.btw || "NL000000000B01";
+    const supplierKvk = bedrijf.kvk || "";
+    const customerBtw = k.btw || "NL000000000B01";
+    const customerKvk = k.kvk || "";
+
+    const supplierEndpoint = supplierKvk 
+        ? `<cbc:EndpointID schemeID="0106">${supplierKvk}</cbc:EndpointID>`
+        : `<cbc:EndpointID schemeID="9944">${supplierBtw}</cbc:EndpointID>`;
+
+    const customerEndpoint = customerKvk 
+        ? `<cbc:EndpointID schemeID="0106">${customerKvk}</cbc:EndpointID>`
+        : `<cbc:EndpointID schemeID="9944">${customerBtw}</cbc:EndpointID>`;
+
+    // SAP Order-reference toevoegen indien ingevuld (verplicht voor Universiteit Utrecht)
+    const orderReferenceXml = sap ? `
+    <cac:OrderReference>
+        <cbc:ID>${sap}</cbc:ID>
+    </cac:OrderReference>` : '';
+
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
-<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:poacc:trns:invoice:3</cbc:CustomizationID>
-<cbc:ID>${nummer}</cbc:ID><cbc:IssueDate>${datum}</cbc:IssueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>${ref}</cbc:BuyerReference>
-<cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>${bedrijf.naam || "Uw Bedrijf"}</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>${bedrijf.adres || ""}</cbc:StreetName><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:PostalAddress><cac:PartyTaxScheme><cbc:CompanyID>${bedrijf.btw || ""}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme></cac:Party></cac:AccountingSupplierParty>
-<cac:AccountingCustomerParty><cac:Party><cac:PartyName><cbc:Name>${k.naam}</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>${k.adres}</cbc:StreetName><cac:Country><cbc:IdentificationCode>NL</cbc:IdentificationCode></cac:PostalAddress></cac:Party></cac:AccountingCustomerParty>
-<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">${btw}</cbc:TaxAmount></cac:TaxTotal>
-<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">${sub}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">${sub}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">${tot}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">${tot}</cbc:PayableAmount></cac:LegalMonetaryTotal>${regelsXml}</Invoice>`;
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" 
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" 
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+    <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:poacc:trns:invoice_3:3</cbc:CustomizationID>
+    <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+    <cbc:ID>${nummer}</cbc:ID>
+    <cbc:IssueDate>${datum}</cbc:IssueDate>
+    <cbc:DueDate>${vervalDatum}</cbc:DueDate>
+    <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+    <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+    <cbc:BuyerReference>${ref}</cbc:BuyerReference>${orderReferenceXml}
+    
+    <!-- Leverdatum (Verplicht voor overheid/universiteiten) -->
+    <cac:Delivery>
+        <cbc:ActualDeliveryDate>${datum}</cbc:ActualDeliveryDate>
+    </cac:Delivery>
+    
+    <!-- Leverancier -->
+    <cac:AccountingSupplierParty>
+        <cac:Party>
+            ${supplierEndpoint}
+            <cac:PartyName>
+                <cbc:Name>${bedrijf.naam || "Uw Bedrijf"}</cbc:Name>
+            </cac:PartyName>
+            <cac:PostalAddress>
+                <cbc:StreetName>${bedrijf.adres || "Straatnaam"}</cbc:StreetName>
+                <cbc:CityName>Amsterdam</cbc:CityName>
+                <cac:Country>
+                    <cbc:IdentificationCode>NL</cbc:IdentificationCode>
+                </cac:Country>
+            </cac:PostalAddress>
+            <cac:PartyTaxScheme>
+                <cbc:CompanyID>${supplierBtw}</cbc:CompanyID>
+                <cac:TaxScheme>
+                    <cbc:ID>VAT</cbc:ID>
+                </cac:TaxScheme>
+            </cac:PartyTaxScheme>
+            <cac:PartyLegalEntity>
+                <cbc:RegistrationName>${bedrijf.naam || "Uw Bedrijf"}</cbc:RegistrationName>
+                ${supplierKvk ? `<cbc:CompanyID schemeID="0106">${supplierKvk}</cbc:CompanyID>` : ''}
+            </cac:PartyLegalEntity>
+        </cac:Party>
+    </cac:AccountingSupplierParty>
+
+    <!-- Afnemer -->
+    <cac:AccountingCustomerParty>
+        <cac:Party>
+            ${customerEndpoint}
+            <cac:PartyName>
+                <cbc:Name>${k.naam}</cbc:Name>
+            </cac:PartyName>
+            <cac:PostalAddress>
+                <cbc:StreetName>${k.adres || "Straatnaam"}</cbc:StreetName>
+                <cbc:CityName>Onbekend</cbc:CityName>
+                <cac:Country>
+                    <cbc:IdentificationCode>NL</cbc:IdentificationCode>
+                </cac:Country>
+            </cac:PostalAddress>
+            <cac:PartyTaxScheme>
+                <cbc:CompanyID>${customerBtw}</cbc:CompanyID>
+                <cac:TaxScheme>
+                    <cbc:ID>VAT</cbc:ID>
+                </cac:TaxScheme>
+            </cac:PartyTaxScheme>
+            <cac:PartyLegalEntity>
+                <cbc:RegistrationName>${k.naam}</cbc:RegistrationName>
+                ${customerKvk ? `<cbc:CompanyID schemeID="0106">${customerKvk}</cbc:CompanyID>` : ''}
+            </cac:PartyLegalEntity>
+        </cac:Party>
+    </cac:AccountingCustomerParty>
+
+    <!-- Betaalinstructie -->
+    <cac:PaymentMeans>
+        <cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>
+        <cbc:PaymentID>${nummer}</cbc:PaymentID>
+        <cac:PayeeFinancialAccount>
+            <cbc:ID>${bedrijf.iban || "NL00BANK0000000000"}</cbc:ID>
+        </cac:PayeeFinancialAccount>
+    </cac:PaymentMeans>
+
+    <!-- BTW Totaal & Specificatie -->
+    <cac:TaxTotal>
+        <cbc:TaxAmount currencyID="EUR">${btw}</cbc:TaxAmount>
+        <cac:TaxSubtotal>
+            <cbc:TaxableAmount currencyID="EUR">${sub}</cbc:TaxableAmount>
+            <cbc:TaxAmount currencyID="EUR">${btw}</cbc:TaxAmount>
+            <cac:TaxCategory>
+                <cbc:ID>S</cbc:ID>
+                <cbc:Percent>21</cbc:Percent>
+                <cac:TaxScheme>
+                    <cbc:ID>VAT</cbc:ID>
+                </cac:TaxScheme>
+            </cac:TaxCategory>
+        </cac:TaxSubtotal>
+    </cac:TaxTotal>
+
+    <!-- Totaalbedragen -->
+    <cac:LegalMonetaryTotal>
+        <cbc:LineExtensionAmount currencyID="EUR">${sub}</cbc:LineExtensionAmount>
+        <cbc:TaxExclusiveAmount currencyID="EUR">${sub}</cbc:TaxExclusiveAmount>
+        <cbc:TaxInclusiveAmount currencyID="EUR">${tot}</cbc:TaxInclusiveAmount>
+        <cbc:PayableAmount currencyID="EUR">${tot}</cbc:PayableAmount>
+    </cac:LegalMonetaryTotal>
+
+    ${regelsXml}
+</Invoice>`;
 
     const blob = new Blob([xml], { type: "text/xml" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `Factuur_${nummer}_UBL.xml`;
+    link.download = `Factuur_${nummer}_Peppol_UBL.xml`;
     link.click();
 }
 
@@ -754,6 +1058,7 @@ function laadFactuurInEditor(index) {
     $("factuurNr").innerText = nummer;
     $("datum").value = f.datumRaw;
     $("factuurReferentie").value = f.referentie || "";
+    $("sapOrder").value = f.sapOrder || "";
     if (f.termijn) $("betaling").value = f.termijn;
     
     const kIdx = klanten.findIndex(k => k.naam === f.klant.naam);
@@ -775,7 +1080,10 @@ function verwijderFactuur(index) {
 }
 
 function exportDatabase() {
-    const data = { klanten, facturen, bedrijf, factuurnr: nummer };
+    saveBedrijf();
+    saveApiConfig();
+
+    const data = { klanten, facturen, bedrijf, apiConfig, factuurnr: nummer };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -791,21 +1099,31 @@ function importDatabase(event) {
     reader.onload = function(e) {
         try {
             const data = JSON.parse(e.target.result);
+            
             if (confirm("Weet je het zeker? Dit overschrijft de huidige gegevens in deze browser.")) {
-                klanten = data.klanten || [];
-                facturen = data.facturen || [];
-                bedrijf = data.bedrijf || {};
-                nummer = data.factuurnr || 6374;
+                klanten = Array.isArray(data.klanten) ? data.klanten : klanten;
+                facturen = Array.isArray(data.facturen) ? data.facturen : facturen;
+                bedrijf = data.bedrijf || bedrijf;
+                apiConfig = data.apiConfig || apiConfig;
+                
+                let geladenNummer = data.factuurnr || data.factuurNr || data.nummer;
+                if (geladenNummer) {
+                    nummer = parseInt(geladenNummer);
+                }
 
                 localStorage.setItem("klanten", JSON.stringify(klanten));
                 localStorage.setItem("facturen", JSON.stringify(facturen));
                 localStorage.setItem("bedrijf", JSON.stringify(bedrijf));
+                localStorage.setItem("apiConfig", JSON.stringify(apiConfig));
                 localStorage.setItem("factuurnr", nummer);
                 
-                location.reload();
+                init();
+                alert("✅ Database succesvol geïmporteerd!");
             }
         } catch (err) {
-            alert("Fout bij inladen bestand. Is dit een geldig backup bestand?");
+            alert("❌ Fout bij inladen bestand: " + err.message + "\n\nIs het gekozen bestand een geldige JSON-backup?");
+        } finally {
+            event.target.value = "";
         }
     };
     reader.readAsText(file);
@@ -814,6 +1132,9 @@ function importDatabase(event) {
 document.addEventListener("DOMContentLoaded", () => {
     setupEventListeners();
     init();
+    if (document.querySelectorAll("#regelsTabel tbody tr").length === 0) {
+        regelToevoegen();
+    }
 });
 </script>
 </body>
