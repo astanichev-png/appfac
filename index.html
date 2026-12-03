@@ -195,7 +195,7 @@
         <div class="grid grid-cols-2 gap-1.5">
           <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition text-center cursor-pointer">
             JSON Import
-            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
           </label>
           <button onclick="openResetModal()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-xs font-medium text-rose-200 border border-rose-800/50 transition text-center">
             Reset 2026
@@ -252,7 +252,7 @@
                 </span>
               </div>
               <div class="mt-3">
-                <span id="kpi-proj-omzet" class="text-2xl font-extrabold text-slate-900">€ 23.265,50</span>
+                <span id="kpi-proj-omzet" class="text-2xl font-extrabold text-slate-900">€ 24.647,76</span>
               </div>
               <p id="kpi-proj-sub" class="text-xs text-slate-500 mt-1">Excl. btw • 6 eigen projecten</p>
             </div>
@@ -265,9 +265,9 @@
                 </span>
               </div>
               <div class="mt-3">
-                <span id="kpi-proj-winst" class="text-2xl font-extrabold text-[#059669]">€ 23.265,50</span>
+                <span id="kpi-proj-winst" class="text-2xl font-extrabold text-[#059669]">€ 24.647,76</span>
               </div>
-              <p id="kpi-proj-uurprijs" class="text-xs text-slate-500 mt-1">Gem. netto € 131,44 / projectuur</p>
+              <p id="kpi-proj-uurprijs" class="text-xs text-slate-500 mt-1">Gem. netto € 139,25 / projectuur</p>
             </div>
 
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
@@ -489,25 +489,25 @@
         </section>
 
         <!-- ========================================================= -->
-        <!-- TAB 3: FACTUURGENERATOR (JSON-KLANTENLIJST + PDF/PRINT)   -->
+        <!-- TAB 3: FACTUURGENERATOR (JSON-KLANTEN + TERUGLADEN + PDF)  -->
         <!-- ========================================================= -->
         <section id="tab-factuur" class="tab-section hidden">
           <div id="invoice-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <!-- Linkerzijde: Bedieningspaneel (5 kolommen) -->
             <div id="invoice-controls" class="xl:col-span-5 space-y-5">
-              <!-- JSON Klantenlijst & Uren laden -->
+              <!-- JSON Klanten, Eerdere Facturen Terugladen & Uren -->
               <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                  <h2 class="text-base font-bold text-slate-900">1. Factuurklant (via JSON) & Uren</h2>
+                  <h2 class="text-base font-bold text-slate-900">1. JSON-klanten & Facturen terugladen</h2>
                   <span id="inv-json-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 JSON-klanten</span>
                 </div>
 
-                <!-- JSON klantenbestand laden -->
+                <!-- JSON bestand kiezen -->
                 <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-slate-700">Factuur-klantenlijst laden (.json)</span>
+                    <span class="text-xs font-semibold text-slate-700">JSON-bestand laden (bijv. CHEV-A backup)</span>
                     <div class="flex items-center gap-2">
-                      <button type="button" onclick="downloadSampleInvoiceClientsJSON()" class="text-[11px] font-semibold text-[#2563EB] hover:underline">Voorbeeld JSON</button>
+                      <button type="button" onclick="startNewInvoiceFromJSON()" class="text-[11px] font-semibold text-[#059669] hover:underline">+ Nieuwe factuur</button>
                       <label class="px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition">
                         JSON kiezen
                         <input type="file" accept=".json,application/json" onchange="importInvoiceClientsJSON(event)" class="hidden" />
@@ -515,10 +515,19 @@
                     </div>
                   </div>
                   <p class="text-[11px] text-slate-500 leading-relaxed">
-                    Staat volledig los van Tab 5 (Klanten & Tarieven). Laad hier je eigen JSON-bestand met velden als <code class="bg-white px-1 py-0.5 rounded border border-slate-200">naam</code>, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">adres</code>, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">btw</code>, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">tarief</code>.
+                    Staat los van Tab 5. Laadt automatisch <code class="bg-white px-1 py-0.5 rounded border border-slate-200">klanten</code>, eerdere <code class="bg-white px-1 py-0.5 rounded border border-slate-200">facturen</code> om terug te laden, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">bedrijf</code> en volgend <code class="bg-white px-1 py-0.5 rounded border border-slate-200">factuurnr</code>[cite: 79].
                   </p>
                 </div>
 
+                <!-- Eerdere facturen uit JSON terugladen -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Eerdere factuur terugladen uit JSON</label>
+                  <select id="inv-history-select" onchange="loadSavedInvoiceFromJSON()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                    <option value="">-- Geen eerdere facturen in JSON geladen --</option>
+                  </select>
+                </div>
+
+                <!-- Klant uit JSON kiezen -->
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Kies klant uit geladen JSON-lijst</label>
                   <select id="inv-klant-select" onchange="onInvoiceClientChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"></select>
@@ -539,8 +548,8 @@
                     <textarea id="inv-client-address" rows="2" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"></textarea>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">BTW-nummer klant</label>
-                    <input type="text" id="inv-client-vat" oninput="renderInvoicePreview()" placeholder="NL..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Contact / KvK / BTW klant</label>
+                    <input type="text" id="inv-client-vat" oninput="renderInvoicePreview()" placeholder="Contact / KvK / NL..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Standaard tarief (€)</label>
@@ -555,7 +564,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Factuurnummer</label>
-                    <input type="text" id="inv-number" value="2026-014" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono" />
+                    <input type="text" id="inv-number" value="6389" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Factuurdatum</label>
@@ -579,23 +588,23 @@
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">IBAN</label>
-                    <input type="text" id="inv-company-iban" value="NL00 INGB 0000 0000 00" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono" />
+                    <input type="text" id="inv-company-iban" value="NL64INGB0004246304" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">KvK-nummer</label>
-                    <input type="text" id="inv-company-kvk" value="12345678" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <input type="text" id="inv-company-kvk" value="27276064" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">BTW-id</label>
-                    <input type="text" id="inv-company-btw" value="NL000000000B01" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <input type="text" id="inv-company-btw" value="NL002223154B71" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Jouw adres & contactgegevens</label>
-                    <input type="text" id="inv-company-address" value="Amsterdam • info@chev-a.nl" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <input type="text" id="inv-company-address" value="ir Jakoba Mulderplein 180, 1018MZ Amsterdam" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Extra contracttekst / factuurnoot</label>
-                    <input type="text" id="inv-footer-note" value="" placeholder="Bijv. Overeenkomstnummer Avex B.V. 9015550000-06-2" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Referentie / contracttekst op factuur</label>
+                    <input type="text" id="inv-footer-note" value="" placeholder="Referentie of overeenkomsttekst..." oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
                   </div>
                 </div>
               </div>
@@ -629,17 +638,17 @@
                 <div class="flex flex-col sm:flex-row justify-between gap-6 border-b border-slate-200 pb-6">
                   <div>
                     <div id="prev-company-name" class="text-xl font-extrabold text-slate-900">CHEV-A</div>
-                    <div id="prev-company-address" class="text-xs text-slate-500 mt-1">Amsterdam • info@chev-a.nl</div>
-                    <div class="text-xs text-slate-500 mt-1 space-x-3">
-                      <span>KvK: <strong id="prev-company-kvk" class="text-slate-700">12345678</strong></span>
-                      <span>BTW: <strong id="prev-company-btw" class="text-slate-700">NL000000000B01</strong></span>
-                      <span>IBAN: <strong id="prev-company-iban" class="text-slate-700">NL00 INGB 0000 0000 00</strong></span>
+                    <div id="prev-company-address" class="text-xs text-slate-500 mt-1">ir Jakoba Mulderplein 180, 1018MZ Amsterdam</div>
+                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                      <span>KvK: <strong id="prev-company-kvk" class="text-slate-700">27276064</strong></span>
+                      <span>BTW: <strong id="prev-company-btw" class="text-slate-700">NL002223154B71</strong></span>
+                      <span>IBAN: <strong id="prev-company-iban" class="text-slate-700">NL64INGB0004246304</strong></span>
                     </div>
                   </div>
                   <div class="sm:text-right">
                     <div class="text-2xl font-extrabold tracking-tight text-[#2563EB]">FACTUUR</div>
                     <div class="text-xs text-slate-600 mt-1.5 space-y-0.5">
-                      <div>Factuurnr.: <strong id="prev-inv-number" class="font-mono text-slate-900">2026-014</strong></div>
+                      <div>Factuurnr.: <strong id="prev-inv-number" class="font-mono text-slate-900">6389</strong></div>
                       <div>Factuurdatum: <strong id="prev-inv-date" class="text-slate-900">03-12-2026</strong></div>
                       <div>Vervaldatum: <strong id="prev-inv-due" class="text-slate-900">17-12-2026</strong></div>
                     </div>
@@ -656,7 +665,7 @@
                   <div class="sm:text-right flex flex-col justify-center">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Betaling</div>
                     <div class="text-xs text-slate-600 mt-1">
-                      Gelieve het totaalbedrag vóór de vervaldatum te voldoen onder vermelding van factuurnummer <strong id="prev-inv-number-ref" class="font-mono text-slate-800">2026-014</strong>.
+                      Gelieve het totaalbedrag vóór de vervaldatum te voldoen onder vermelding van factuurnummer <strong id="prev-inv-number-ref" class="font-mono text-slate-800">6389</strong>.
                     </div>
                   </div>
                 </div>
@@ -675,7 +684,7 @@
                   </table>
                 </div>
 
-                <div id="prev-footer-note" class="hidden text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"></div>
+                <div id="prev-footer-note" class="hidden text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-line"></div>
 
                 <div class="flex justify-end pt-2">
                   <div class="w-full sm:w-72 space-y-2 text-xs">
@@ -706,7 +715,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 id="proj-form-title" class="text-base font-bold text-slate-900">Eigen Project Toevoegen of Aanpassen</h2>
-                <p class="text-xs text-slate-500">Voorgevuld met de 6 projecten uit je Google Sheet 2026 (€ 23.265,50 totaal, 177 manuren). Pas naar wens aan.</p>
+                <p class="text-xs text-slate-500">Voorgevuld met de 6 eigen projecten uit je Google Sheet 2026 (177 manuren). Direct zelf aanpasbaar.</p>
               </div>
               <button id="proj-cancel-edit-btn" onclick="resetProjectForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
                 Annuleer bewerken
@@ -747,7 +756,7 @@
               </div>
 
               <div class="sm:col-span-2 lg:col-span-4">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Notities / Specificatie (bijv. vervoer, inhuur, datum)</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Notities / Specificatie</label>
                 <input type="text" id="proj-notities" placeholder="Korte toelichting, mijlpalen of inkoop..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
               </div>
 
@@ -767,7 +776,7 @@
         <!-- ========================================================= -->
         <section id="tab-klanten" class="tab-section hidden space-y-6">
           <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
-            <span><strong>Let op:</strong> Dit overzicht bevat alle tarieven en afspraken uit je Google Sheet (45+ klanten). Voor de factuurgenerator laad je een aparte klantenlijst in via JSON op tab 3.</span>
+            <span><strong>Let op:</strong> Dit overzicht bevat alle tarieven en afspraken uit je Google Sheet. Voor de factuurgenerator laad je je klanten- en facturen-JSON in op tab 3.</span>
             <button onclick="switchTab('factuur')" class="px-3 py-1.5 rounded-lg bg-white border border-blue-200 font-semibold text-[#2563EB] hover:bg-blue-50 transition">
               Naar Factuurgenerator →
             </button>
@@ -880,7 +889,7 @@
               <div class="divide-y divide-slate-100 text-xs pt-2">
                 <div class="py-2.5 flex justify-between">
                   <span class="text-slate-600">Totale omzet eigen projecten (excl. btw)</span>
-                  <span id="tax-sum-omzet" class="font-bold text-slate-900">€ 23.265,50</span>
+                  <span id="tax-sum-omzet" class="font-bold text-slate-900">€ 24.647,76</span>
                 </div>
                 <div class="py-2.5 flex justify-between">
                   <span class="text-slate-600">Projectkosten + geregistreerde onkosten</span>
@@ -892,15 +901,15 @@
                 </div>
                 <div class="py-2.5 flex justify-between">
                   <span class="text-slate-600">Indicatieve winst vóór aftrekposten</span>
-                  <span id="tax-sum-winst" class="font-bold text-slate-900">€ 23.198,20</span>
+                  <span id="tax-sum-winst" class="font-bold text-slate-900">€ 24.580,46</span>
                 </div>
                 <div class="py-2.5 flex justify-between">
                   <span class="text-slate-600">Indicatieve BTW over projectomzet</span>
-                  <span id="tax-sum-btw" class="font-semibold text-[#2563EB]">€ 4.885,76</span>
+                  <span id="tax-sum-btw" class="font-semibold text-[#2563EB]">€ 5.176,03</span>
                 </div>
                 <div class="py-3 flex justify-between text-sm bg-slate-50 px-3 rounded-xl mt-2">
                   <span class="font-bold text-slate-900">Aanbevolen belasting- & IB-reserve</span>
-                  <span id="tax-sum-reserve" class="font-extrabold text-[#2563EB]">€ 11.845,22</span>
+                  <span id="tax-sum-reserve" class="font-extrabold text-[#2563EB]">€ 12.550,17</span>
                 </div>
               </div>
             </div>
@@ -912,13 +921,12 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v3';
+    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v4';
     const MONTHS_NL = [
       'Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni',
       'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'
     ];
 
-    // Alle data uit de Google Sheet 2026 (totaal 544:20 uur: 510:20 werk + 34:00 reistijd)
     const DEFAULT_DATA = {
       registrations: [
         // JANUARI 2026 (41:45 werk, 0:00 reis)
@@ -1013,7 +1021,6 @@
         { id: 'gs-dec-02', datum: '2026-12-02', klant: 'AVDO', locatie: '', van: '12:00', tot: '17:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false }
       ],
 
-      // Eigen Projecten (voorgevuld uit tabblad Projecten 2026, direct zelf bewerkbaar)
       projects: [
         {
           id: 'gs-proj-1',
@@ -1071,7 +1078,6 @@
         }
       ],
 
-      // Volledige klanten- en tarievenlijst uit je Google Sheet
       clients: [
         { id: 'cl-gs-01', naam: 'AV-Support', tarief: 420, kmInfo: 'p.d. (450 >10u) • € 0,50/km', notitie: '420 p.d., 450 boven 10 uur, € 0,50/km' },
         { id: 'cl-gs-02', naam: 'Kinly', tarief: 450, kmInfo: 'dagtarief', notitie: '450 p.d.' },
@@ -1118,20 +1124,21 @@
         { id: 'cl-gs-43', naam: 'Indyvideo', tarief: 450, kmInfo: 'dagtarief • € 0,37/km', notitie: 'Dagtarief 450,--, € 0,37/km per 1 feb 2026' }
       ],
 
-      // Aparte JSON-klantenlijst voor Tab 3 (Factuurgenerator) - los van Tab 5
       invoiceClients: [],
+      savedInvoices: [],
 
       invoiceSettings: {
-        number: '2026-014',
+        number: '6389',
+        nextNumber: '6389',
         date: '2026-12-03',
         dueDays: 14,
         vatRate: 21,
         defaultRate: 45,
         companyName: 'CHEV-A',
-        companyAddress: 'Amsterdam • info@chev-a.nl',
-        companyKvk: '12345678',
-        companyBtw: 'NL000000000B01',
-        companyIban: 'NL00 INGB 0000 0000 00',
+        companyAddress: 'ir Jakoba Mulderplein 180, 1018MZ Amsterdam',
+        companyKvk: '27276064',
+        companyBtw: 'NL002223154B71',
+        companyIban: 'NL64INGB0004246304',
         clientName: '',
         clientAddress: '',
         clientVat: '',
@@ -1156,6 +1163,7 @@
           projects: Array.isArray(parsed.projects) ? parsed.projects : structuredClone(DEFAULT_DATA.projects),
           clients: Array.isArray(parsed.clients) ? parsed.clients : structuredClone(DEFAULT_DATA.clients),
           invoiceClients: Array.isArray(parsed.invoiceClients) ? parsed.invoiceClients : [],
+          savedInvoices: Array.isArray(parsed.savedInvoices) ? parsed.savedInvoices : [],
           invoiceSettings: { ...DEFAULT_DATA.invoiceSettings, ...(parsed.invoiceSettings || {}) },
           invoiceLines: Array.isArray(parsed.invoiceLines) ? parsed.invoiceLines : []
         };
@@ -1243,7 +1251,7 @@
       },
       factuur: {
         title: 'Factuurgenerator (PDF)',
-        subtitle: 'Kies een klant uit je JSON-klantenlijst, laad open uren en exporteer naar PDF'
+        subtitle: 'Laad JSON-klanten, laad eerdere facturen terug of maak een nieuwe factuur en exporteer naar PDF'
       },
       projecten: {
         title: 'Eigen Projecten',
@@ -1647,7 +1655,7 @@
     }
 
     // =========================================================
-    // TAB 3: FACTUURGENERATOR (JSON-KLANTENLIJST + PDF)
+    // TAB 3: FACTUURGENERATOR (JSON-KLANTEN + TERUGLADEN + PDF)
     // =========================================================
     function populateInvoiceClientSelect() {
       const sel = document.getElementById('inv-klant-select');
@@ -1658,12 +1666,110 @@
 
       if (list.length === 0) {
         sel.innerHTML = `<option value="">-- Laad eerst je klanten-JSON of vul handmatig in --</option>`;
-        return;
+      } else {
+        sel.innerHTML = `<option value="">-- Kies factuurklant uit JSON-lijst --</option>` + list.map((c, idx) =>
+          `<option value="${idx}">${escapeHTML(c.naam)}</option>`
+        ).join('');
       }
 
-      sel.innerHTML = `<option value="">-- Kies factuurklant uit JSON-lijst --</option>` + list.map((c, idx) =>
-        `<option value="${idx}">${escapeHTML(c.naam)} ${c.tarief ? `(€ ${c.tarief})` : ''}</option>`
-      ).join('');
+      populateSavedInvoicesSelect();
+    }
+
+    function populateSavedInvoicesSelect() {
+      const histSel = document.getElementById('inv-history-select');
+      if (!histSel) return;
+      const list = state.savedInvoices || [];
+      if (!list.length) {
+        histSel.innerHTML = `<option value="">-- Geen eerdere facturen in JSON geladen --</option>`;
+        return;
+      }
+      histSel.innerHTML = `<option value="">-- Kies eerdere factuur om terug te laden (${list.length}) --</option>` + list.map((inv, idx) => {
+        const klantNaam = inv.klant?.naam || 'Klant';
+        const datum = inv.datumNice || formatDateNL(inv.datumRaw) || '';
+        const totaal = inv.tot ? ` • € ${String(inv.tot).replace('.', ',')}` : '';
+        return `<option value="${idx}">#${escapeHTML(inv.nr)} — ${escapeHTML(klantNaam)} (${escapeHTML(datum)})${escapeHTML(totaal)}</option>`;
+      }).join('');
+    }
+
+    function parseDueDaysFromTerm(termStr) {
+      if (!termStr) return 14;
+      const match = String(termStr).match(/(\d+)/);
+      return match ? parseInt(match[1], 10) : 14;
+    }
+
+    function loadSavedInvoiceFromJSON() {
+      const histSel = document.getElementById('inv-history-select');
+      const idx = parseInt(histSel.value, 10);
+      if (isNaN(idx) || !state.savedInvoices[idx]) return;
+
+      const inv = state.savedInvoices[idx];
+      state.invoiceSettings.number = String(inv.nr ?? '');
+      state.invoiceSettings.date = inv.datumRaw || state.invoiceSettings.date;
+      state.invoiceSettings.dueDays = parseDueDaysFromTerm(inv.termijn);
+
+      const klantObj = typeof inv.klant === 'object' && inv.klant !== null
+        ? inv.klant
+        : { naam: String(inv.klant || ''), adres: '', contact: '', btw: '', kvk: '' };
+
+      state.invoiceSettings.clientName = klantObj.naam || '';
+      state.invoiceSettings.clientAddress = klantObj.adres || '';
+      const metaBits = [
+        klantObj.contact ? `T.a.v. ${klantObj.contact}` : '',
+        klantObj.kvk ? `KvK ${klantObj.kvk}` : '',
+        klantObj.btw ? `BTW ${klantObj.btw}` : ''
+      ].filter(Boolean);
+      state.invoiceSettings.clientVat = metaBits.join(' • ');
+
+      const noteBits = [
+        inv.referentie ? `Referentie: ${String(inv.referentie).trim()}` : '',
+        inv.termijn ? `Betaaltermijn: ${String(inv.termijn).trim()}` : ''
+      ].filter(Boolean);
+      state.invoiceSettings.footerNote = noteBits.join('\n');
+
+      if (inv.bedrijf && typeof inv.bedrijf === 'object') {
+        if (inv.bedrijf.naam) state.invoiceSettings.companyName = String(inv.bedrijf.naam).trim();
+        if (inv.bedrijf.adres) state.invoiceSettings.companyAddress = String(inv.bedrijf.adres).trim();
+        if (inv.bedrijf.iban) state.invoiceSettings.companyIban = String(inv.bedrijf.iban).trim();
+        if (inv.bedrijf.btw) state.invoiceSettings.companyBtw = String(inv.bedrijf.btw).trim();
+        if (inv.bedrijf.kvk) state.invoiceSettings.companyKvk = String(inv.bedrijf.kvk).trim();
+      }
+
+      const rawRegels = Array.isArray(inv.regels) ? inv.regels : [];
+      state.invoiceLines = rawRegels
+        .filter(r => !(r.type === 'tekst' && (!r.a || Number(r.a) === 0) && (!r.p || Number(r.p) === 0)))
+        .map(r => ({
+          desc: String(r.o || '').replace(/\n/g, ' ').trim(),
+          qty: parseFloat(r.a) || 0,
+          rate: parseFloat(r.p) || 0
+        }));
+
+      // Voeg tekstregel toe aan referentie/notitie indien aanwezig
+      const textRegels = rawRegels
+        .filter(r => r.type === 'tekst' && r.o)
+        .map(r => String(r.o).trim());
+      if (textRegels.length) {
+        state.invoiceSettings.footerNote = [state.invoiceSettings.footerNote, ...textRegels].filter(Boolean).join('\n');
+      }
+
+      hydrateInvoiceInputs();
+      renderInvoiceLinesEditor();
+      renderInvoicePreview();
+      showToast(`Factuur #${inv.nr} teruggeladen.`);
+    }
+
+    function startNewInvoiceFromJSON() {
+      const nextNr = state.invoiceSettings.nextNumber || '6389';
+      state.invoiceSettings.number = nextNr;
+      state.invoiceSettings.date = '2026-12-03';
+      state.invoiceSettings.dueDays = 14;
+      state.invoiceSettings.footerNote = '';
+      state.invoiceLines = [];
+      const histSel = document.getElementById('inv-history-select');
+      if (histSel) histSel.value = '';
+      hydrateInvoiceInputs();
+      renderInvoiceLinesEditor();
+      renderInvoicePreview();
+      showToast(`Nieuwe factuur #${nextNr} klaargezet.`);
     }
 
     function onInvoiceClientChange() {
@@ -1673,14 +1779,56 @@
 
       document.getElementById('inv-client-name').value = client.naam || '';
       document.getElementById('inv-client-address').value = client.adres || '';
-      document.getElementById('inv-client-vat').value = client.btw || '';
+      const metaBits = [
+        client.contact ? `T.a.v. ${client.contact}` : '',
+        client.kvk ? `KvK ${client.kvk}` : '',
+        client.btw ? `BTW ${client.btw}` : ''
+      ].filter(Boolean);
+      document.getElementById('inv-client-vat').value = metaBits.join(' • ');
       if (client.tarief !== undefined && client.tarief !== null && client.tarief !== '') {
         document.getElementById('inv-default-rate').value = client.tarief;
       }
-      if (client.notitie || client.overeenkomst) {
-        document.getElementById('inv-footer-note').value = client.notitie || client.overeenkomst;
-      }
       renderInvoicePreview();
+    }
+
+    function applyBackupJSONObject(parsed) {
+      const rawClients = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.klanten)
+          ? parsed.klanten
+          : Array.isArray(parsed?.clients)
+            ? parsed.clients
+            : null;
+
+      if (rawClients && rawClients.length > 0) {
+        state.invoiceClients = rawClients.map((c, idx) => ({
+          naam: String(c.naam || c.name || `Klant ${idx + 1}`).trim(),
+          adres: String(c.adres || c.address || '').trim(),
+          contact: String(c.contact || '').trim(),
+          btw: String(c.btw || c.vat || '').trim(),
+          kvk: String(c.kvk || '').trim(),
+          tarief: Number(c.tarief ?? c.rate ?? state.invoiceSettings.defaultRate ?? 45) || 45,
+          matchKey: String(c.matchKey || c.naam || '').trim()
+        }));
+      }
+
+      if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.facturen)) {
+          state.savedInvoices = parsed.facturen;
+        }
+        if (parsed.bedrijf && typeof parsed.bedrijf === 'object') {
+          state.invoiceSettings.companyName = String(parsed.bedrijf.naam || state.invoiceSettings.companyName).trim();
+          state.invoiceSettings.companyAddress = String(parsed.bedrijf.adres || state.invoiceSettings.companyAddress).trim();
+          state.invoiceSettings.companyIban = String(parsed.bedrijf.iban || state.invoiceSettings.companyIban).trim();
+          state.invoiceSettings.companyBtw = String(parsed.bedrijf.btw || state.invoiceSettings.companyBtw).trim();
+          state.invoiceSettings.companyKvk = String(parsed.bedrijf.kvk || state.invoiceSettings.companyKvk).trim();
+        }
+        if (parsed.factuurnr) {
+          const nrStr = String(parsed.factuurnr).trim();
+          state.invoiceSettings.nextNumber = nrStr;
+          state.invoiceSettings.number = nrStr;
+        }
+      }
     }
 
     function importInvoiceClientsJSON(event) {
@@ -1689,66 +1837,28 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          const rawList = Array.isArray(parsed)
-            ? parsed
-            : Array.isArray(parsed.klanten)
-              ? parsed.klanten
-              : Array.isArray(parsed.clients)
-                ? parsed.clients
-                : null;
+          const cleanText = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
+          const parsed = JSON.parse(cleanText);
+          applyBackupJSONObject(parsed);
+          saveState();
+          hydrateInvoiceInputs();
+          populateInvoiceClientSelect();
 
-          if (!rawList) {
-            showToast('JSON moet een lijst (array) of object met "klanten" bevatten.', 'error');
-            return;
+          const sel = document.getElementById('inv-klant-select');
+          if (sel && state.invoiceClients.length > 0) {
+            sel.value = '0';
+            onInvoiceClientChange();
           }
 
-          state.invoiceClients = rawList.map(item => ({
-            naam: String(item.naam || item.name || item.klant || 'Onbekende klant').trim(),
-            adres: String(item.adres || item.address || '').trim(),
-            btw: String(item.btw || item.vat || '').trim(),
-            tarief: Number(item.tarief ?? item.rate ?? 45) || 45,
-            matchKey: String(item.matchKey || item.zoeknaam || item.naam || item.name || '').trim(),
-            notitie: String(item.notitie || item.overeenkomst || '').trim()
-          }));
-
-          saveState();
-          populateInvoiceClientSelect();
-          showToast(`${state.invoiceClients.length} factuurklanten ingeladen uit JSON.`);
+          renderInvoicePreview();
+          showToast(`JSON geladen: ${state.invoiceClients.length} klanten & ${state.savedInvoices.length} facturen.`);
         } catch (err) {
-          showToast('Ongeldig JSON-bestand.', 'error');
+          console.error('JSON fout:', err);
+          showToast(`JSON-fout: ${err.message}`, 'error');
         }
         event.target.value = '';
       };
       reader.readAsText(file);
-    }
-
-    function downloadSampleInvoiceClientsJSON() {
-      const sample = [
-        {
-          naam: 'AVEX B.V. / Hulskamp',
-          adres: 'Postbus 123\n3620 AC Breukelen',
-          btw: 'NL001234567B01',
-          tarief: 42,
-          matchKey: 'avex',
-          notitie: 'De in deze factuur in rekening gebrachte werkzaamheden vallen onder de met Avex B.V. gesloten Overeenkomst van Opdracht met nummer 9015550000-06-2.'
-        },
-        {
-          naam: 'De Jong AV',
-          adres: 'Bedrijfsweg 10\n1000 AA Amsterdam',
-          btw: 'NL850000000B01',
-          tarief: 450,
-          matchKey: 'Dejongav',
-          notitie: 'Dagtarief € 450,- + € 0,40/km'
-        }
-      ];
-      const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'factuur-klanten-voorbeeld.json';
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     function loadUnbilledItemsForClient() {
@@ -1828,7 +1938,7 @@
     function renderInvoiceLinesEditor() {
       const container = document.getElementById('inv-lines-container');
       if (!state.invoiceLines.length) {
-        container.innerHTML = `<div class="text-xs text-slate-400 py-2">Nog geen factuurregels. Klik op "+ Regel toevoegen" of laad open uren.</div>`;
+        container.innerHTML = `<div class="text-xs text-slate-400 py-2">Nog geen factuurregels. Kies een eerdere factuur hierboven om terug te laden, of klik op "+ Regel toevoegen".</div>`;
         return;
       }
 
@@ -1844,7 +1954,8 @@
 
     function syncInvoiceSettingsFromInputs() {
       state.invoiceSettings = {
-        number: document.getElementById('inv-number')?.value || '2026-014',
+        ...state.invoiceSettings,
+        number: document.getElementById('inv-number')?.value || '6389',
         date: document.getElementById('inv-date')?.value || '2026-12-03',
         dueDays: parseInt(document.getElementById('inv-due-days')?.value, 10) || 14,
         vatRate: parseFloat(document.getElementById('inv-vat-rate')?.value) || 0,
@@ -1903,7 +2014,7 @@
 
       document.getElementById('prev-client-name').textContent = s.clientName || 'Opdrachtgever';
       document.getElementById('prev-client-address').textContent = s.clientAddress || '';
-      document.getElementById('prev-client-vat').textContent = s.clientVat ? `BTW-nr.: ${s.clientVat}` : '';
+      document.getElementById('prev-client-vat').textContent = s.clientVat || '';
 
       const footerNoteEl = document.getElementById('prev-footer-note');
       if (s.footerNote && s.footerNote.trim()) {
@@ -2150,7 +2261,6 @@
         }
       });
 
-      // Datalist vullen voor autocomplete in Uren & Ritten
       const datalistNames = new Set([
         ...state.clients.map(c => c.naam),
         ...state.registrations.map(r => r.klant).filter(Boolean)
@@ -2258,7 +2368,8 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const incoming = JSON.parse(e.target.result);
+          const cleanText = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
+          const incoming = JSON.parse(cleanText);
           let addedRegs = 0;
           let addedProjs = 0;
 
@@ -2284,15 +2395,24 @@
             });
           }
 
+          if (Array.isArray(incoming.clients)) {
+            state.clients = incoming.clients;
+          }
+
           if (Array.isArray(incoming.invoiceClients)) {
             state.invoiceClients = incoming.invoiceClients;
           }
 
+          applyBackupJSONObject(incoming);
+
           saveState();
+          hydrateInvoiceInputs();
+          populateInvoiceClientSelect();
           refreshAll();
-          showToast(`Samengevoegd: +${addedRegs} registraties, +${addedProjs} projecten.`);
+          showToast(`Geïmporteerd: ${state.invoiceClients.length} klanten, ${state.savedInvoices.length} facturen, +${addedRegs} uren, +${addedProjs} projecten.`);
         } catch (err) {
-          showToast('Kon JSON-bestand niet lezen.', 'error');
+          console.error('JSON import fout:', err);
+          showToast(`Kon JSON niet lezen: ${err.message}`, 'error');
         }
         event.target.value = '';
       };
