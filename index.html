@@ -40,25 +40,25 @@
 
     .inv-meta-table {
       border-collapse: collapse;
-      font-size: 12px;
-      line-height: 1.5;
+      font-size: 11.5px;
+      line-height: 1.45;
     }
 
     .inv-meta-table td {
-      padding: 1.5px 0;
+      padding: 1px 0;
       white-space: nowrap;
     }
 
     .inv-meta-label {
-      color: #475569;
+      color: #334155;
       font-weight: 600;
-      padding-right: 18px !important;
+      padding-right: 16px !important;
       text-align: left;
     }
 
     .inv-meta-value {
       color: #0F172A;
-      font-weight: 500;
+      font-weight: 400;
       text-align: right;
     }
 
@@ -645,13 +645,13 @@
               </div>
             </div>
 
-            <!-- Rechterzijde: A4 Factuurpreview (exact conform Factuur-6390_2.pdf + komma's) -->
+            <!-- Rechterzijde: A4 Factuurpreview (afgestemd op Factuur-6390_2.pdf + komma voor centen) -->
             <div id="invoice-preview-wrapper" class="xl:col-span-7">
               <div id="invoice-a4" class="a4-sheet rounded-2xl p-8 sm:p-12 flex flex-col justify-between min-h-[820px]">
-                <div class="space-y-8">
+                <div class="space-y-6">
                   <!-- Kopregel: Links CHEV-A, Rechts Factuur-metadata -->
                   <div class="flex flex-col sm:flex-row justify-between items-start gap-6">
-                    <div id="prev-company-name" class="text-[22px] font-bold tracking-tight text-[#1E3A5F]">CHEV-A</div>
+                    <div id="prev-company-name" class="text-[20px] font-bold tracking-tight text-[#1E3A5F]">CHEV-A</div>
                     <table class="inv-meta-table">
                       <tbody>
                         <tr>
@@ -671,7 +671,7 @@
                   </div>
 
                   <!-- Klantblok -->
-                  <div class="text-[12.5px] leading-[1.55] text-slate-800 pt-1">
+                  <div class="text-[12px] leading-[1.48] text-slate-800">
                     <div id="prev-client-name" class="font-bold text-slate-900">INDIVIDEO BV</div>
                     <div id="prev-client-address" class="whitespace-pre-line">Postbus 8086, 3503RB Utrecht</div>
                     <div id="prev-client-contact-line">T.a.v.: <span id="prev-client-contact">Iris Gieling</span></div>
@@ -679,37 +679,37 @@
                   </div>
 
                   <!-- Titel FACTUUR + Tabel -->
-                  <div class="space-y-2.5 pt-2">
-                    <h2 class="text-[16px] font-bold tracking-wide text-[#1E3A5F] uppercase">FACTUUR</h2>
+                  <div class="space-y-2 pt-1">
+                    <h2 class="text-[15px] font-bold tracking-wide text-[#1E3A5F] uppercase">FACTUUR</h2>
 
                     <div class="overflow-x-auto">
-                      <table class="w-full text-[12px] text-left border-collapse">
+                      <table class="w-full text-[11.5px] text-left border-collapse">
                         <thead>
                           <tr class="bg-[#1E3A5F] text-white font-semibold">
-                            <th class="py-2 px-3">Omschrijving</th>
-                            <th class="py-2 px-2.5 text-right whitespace-nowrap w-16">Aantal</th>
-                            <th class="py-2 px-2.5 text-right whitespace-nowrap w-24">Prijs</th>
-                            <th class="py-2 px-3 text-right whitespace-nowrap w-24">Totaal</th>
+                            <th class="py-1.5 px-2.5">Omschrijving</th>
+                            <th class="py-1.5 px-2 text-right whitespace-nowrap w-14">Aantal</th>
+                            <th class="py-1.5 px-2 text-right whitespace-nowrap w-20">Prijs</th>
+                            <th class="py-1.5 px-2.5 text-right whitespace-nowrap w-20">Totaal</th>
                           </tr>
                         </thead>
                         <tbody id="prev-lines-body" class="divide-y divide-slate-200 border-b border-slate-200 text-slate-800"></tbody>
                       </table>
                     </div>
 
-                    <!-- Totalenblok rechts uitgelijnd -->
+                    <!-- Totalenblok rechts uitgelijnd (zonder dikke lijn zoals in PDF) -->
                     <div class="flex justify-end pt-3">
-                      <div class="w-60 space-y-1.5 text-[12px]">
+                      <div class="w-56 space-y-1 text-[11.5px]">
                         <div class="flex justify-between items-center text-slate-700 px-1">
-                          <span>Subtotaal:</span>
-                          <span id="prev-subtotal" class="font-medium text-slate-900 tabular-nums">€ 940,00</span>
+                          <span class="font-semibold">Subtotaal:</span>
+                          <span id="prev-subtotal" class="text-slate-900 tabular-nums">€ 940,00</span>
                         </div>
                         <div class="flex justify-between items-center text-slate-700 px-1">
-                          <span>BTW <span id="prev-vat-pct">21</span>%:</span>
-                          <span id="prev-vat-amount" class="font-medium text-slate-900 tabular-nums">€ 197,40</span>
+                          <span class="font-semibold">BTW <span id="prev-vat-pct">21</span>%:</span>
+                          <span id="prev-vat-amount" class="text-slate-900 tabular-nums">€ 197,40</span>
                         </div>
-                        <div class="flex justify-between items-center text-[13px] font-bold text-[#1E3A5F] pt-2 px-1 border-t-2 border-[#1E3A5F]">
+                        <div class="flex justify-between items-center text-[12px] font-semibold text-slate-900 pt-0.5 px-1">
                           <span>Totaalbedrag:</span>
-                          <span id="prev-total" class="tabular-nums">€ 1.137,40</span>
+                          <span id="prev-total" class="tabular-nums">€ 1137,40</span>
                         </div>
                       </div>
                     </div>
@@ -719,13 +719,13 @@
                 </div>
 
                 <!-- Gecentreerde voettekst onderaan pagina -->
-                <div class="pt-10 mt-10 border-t border-slate-200 text-center text-[11px] leading-relaxed text-slate-600 space-y-0.5">
+                <div class="pt-10 mt-10 text-center text-[10.5px] leading-[1.45] text-slate-600 space-y-0.5">
                   <div id="prev-footer-company" class="font-bold text-slate-800">CHEV-A</div>
                   <div id="prev-footer-address">ir Jakoba Mulderplein 180, 1018MZ Amsterdam</div>
                   <div>
                     IBAN: <span id="prev-company-iban">NL64INGB0004246304</span> | BTW: <span id="prev-company-btw">NL002223154B71</span> | KVK: <span id="prev-company-kvk">27276064</span>
                   </div>
-                  <div class="pt-1 text-[10.5px] text-slate-400">Pagina 1 van 1</div>
+                  <div class="pt-1 text-[10px] text-slate-500">Pagina 1 van 1</div>
                 </div>
               </div>
             </div>
@@ -946,7 +946,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v7';
+    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v8';
     const MONTHS_NL = [
       'Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni',
       'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'
@@ -1021,7 +1021,7 @@
         { id: 'gs-okt-21', datum: '2026-10-21', klant: 'AV-Support', locatie: 'Okura Hotel Amsterdam', van: '06:30', tot: '17:00', pauze: 0, reis: 60, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6384', billed: true },
         { id: 'gs-okt-28', datum: '2026-10-28', klant: 'AV-Support', locatie: 'WTC Amsterdam', van: '07:30', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6385', billed: true },
 
-        // NOVEMBER 2026 (EXACT CONFORM GEPLAKTE SHEET-TAB)
+        // NOVEMBER 2026
         { id: 'gs-nov-02', datum: '2026-11-02', klant: 'logistics', locatie: 'zaak', van: '14:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
         { id: 'gs-nov-03', datum: '2026-11-03', klant: 'S&H', locatie: 'Ams', van: '11:00', tot: '17:00', pauze: 0, reis: 90, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt en OV', billed: false },
         { id: 'gs-nov-05', datum: '2026-11-05', klant: 'AV support', locatie: 'Jaarbeurs', van: '18:00', tot: '21:00', pauze: 0, reis: 120, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Trein OV', billed: false },
@@ -1250,11 +1250,8 @@
 
     function formatInvoiceMoney(amount) {
       const num = Number(amount) || 0;
-      const formatted = new Intl.NumberFormat('nl-NL', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }).format(num);
-      return `€ ${formatted}`;
+      const centsFormatted = num.toFixed(2).replace('.', ',');
+      return `€ ${centsFormatted}`;
     }
 
     function formatDateNL(isoDate) {
@@ -2075,10 +2072,10 @@
           const qtyFormatted = Number.isInteger(qty) ? String(qty) : String(qty).replace('.', ',');
           return `
             <tr class="align-top">
-              <td class="py-2.5 px-3 text-slate-800 whitespace-pre-line">${escapeHTML(line.desc || '-')}</td>
-              <td class="py-2.5 px-2.5 text-right tabular-nums">${qtyFormatted}</td>
-              <td class="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rate)}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rowTotal)}</td>
+              <td class="py-2 px-2.5 text-slate-800 whitespace-pre-line">${escapeHTML(line.desc || '-')}</td>
+              <td class="py-2 px-2 text-right tabular-nums">${qtyFormatted}</td>
+              <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rate)}</td>
+              <td class="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rowTotal)}</td>
             </tr>
           `;
         }).join('');
