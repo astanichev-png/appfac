@@ -387,7 +387,7 @@
 
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Locatie</label>
-                <input type="text" id="reg-locatie" placeholder="Bijv. RAI, zaak, USP..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="reg-locatie" placeholder="Bijv. RAI, zaak, Spant..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
               </div>
 
               <div>
@@ -433,7 +433,7 @@
 
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Opmerkingen</label>
-                <input type="text" id="reg-opm" placeholder="Bijv. Sixt share, parkeren..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="reg-opm" placeholder="Bijv. sixt en OV, parkeer..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
               </div>
 
               <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
@@ -522,7 +522,7 @@
                     </div>
                   </div>
                   <p class="text-[11px] text-slate-500 leading-relaxed">
-                    Laadt automatisch <code class="bg-white px-1 py-0.5 rounded border border-slate-200">klanten</code>, eerdere <code class="bg-white px-1 py-0.5 rounded border border-slate-200">facturen</code> om terug te laden, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">bedrijf</code> en volgend <code class="bg-white px-1 py-0.5 rounded border border-slate-200">factuurnr</code>[cite: 79].
+                    Laadt automatisch <code class="bg-white px-1 py-0.5 rounded border border-slate-200">klanten</code>, eerdere <code class="bg-white px-1 py-0.5 rounded border border-slate-200">facturen</code> om terug te laden, <code class="bg-white px-1 py-0.5 rounded border border-slate-200">bedrijf</code> en volgend <code class="bg-white px-1 py-0.5 rounded border border-slate-200">factuurnr</code>.
                   </p>
                 </div>
 
@@ -641,11 +641,10 @@
               </div>
             </div>
 
-            <!-- Rechterzijde: A4 Factuurpreview (7 kolommen) — Conform Factuur-6390.pdf -->
+            <!-- Rechterzijde: A4 Factuurpreview (7 kolommen) -->
             <div id="invoice-preview-wrapper" class="xl:col-span-7">
               <div id="invoice-a4" class="a4-sheet rounded-2xl p-7 sm:p-11 flex flex-col justify-between min-h-[760px]">
                 <div class="space-y-7">
-                  <!-- Bovenste blok: Bedrijfsnaam links, Factuurnummer/Datum/Vervaldatum rechts op 1 regel per item -->
                   <div class="flex flex-col sm:flex-row justify-between items-start gap-6">
                     <div id="prev-company-name" class="text-[22px] font-bold tracking-tight text-gray-900">CHEV-A</div>
                     <div class="w-full sm:w-56 space-y-1">
@@ -664,7 +663,6 @@
                     </div>
                   </div>
 
-                  <!-- Klantblok + Referentie + FACTUUR titel -->
                   <div class="space-y-4">
                     <div class="text-[13px] leading-relaxed text-gray-900">
                       <div id="prev-client-name" class="font-bold">INDIVIDEO BV</div>
@@ -678,7 +676,6 @@
                     </div>
                   </div>
 
-                  <!-- Factuurregels tabel -->
                   <div class="overflow-x-auto">
                     <table class="w-full text-[12.5px] text-left border-collapse">
                       <thead>
@@ -696,7 +693,6 @@
                   <div id="prev-footer-note" class="hidden text-xs text-gray-600 pt-2 whitespace-pre-line"></div>
                 </div>
 
-                <!-- Onderste blok: Afzendergegevens links + Subtotaal / BTW / Totaalbedrag rechts -->
                 <div class="pt-10 mt-8 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-8">
                   <div class="text-[11.5px] leading-relaxed text-gray-700 space-y-0.5">
                     <div id="prev-footer-company" class="font-bold text-gray-900 text-[12.5px]">CHEV-A</div>
@@ -810,7 +806,7 @@
             <form id="client-form" onsubmit="addClient(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               <div class="lg:col-span-2">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Klantnaam *</label>
-                <input type="text" id="client-naam" required placeholder="Bijv. AV-Support, Kinly, Avex..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="client-naam" required placeholder="Bijv. S&H, Avex, Q ACS, WB.nl..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tarief (€)</label>
@@ -944,7 +940,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v5';
+    const STORAGE_KEY = 'chev_a_admin_2026_gsheet_v6';
     const MONTHS_NL = [
       'Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni',
       'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'
@@ -999,9 +995,7 @@
 
         // JULI 2026
         { id: 'gs-jul-01', datum: '2026-07-01', klant: 'boekhouden', locatie: 'zaak', van: '13:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jul-02a', datum: '2026-07-02', klant: 'Seeing and Hearing bv', locatie: 'Amsterdam', van: '08:00', tot: '15:00', pauze: 0, reis: 120, vervoer: 'Geen', km: 0, onkosten: 0, opm: '0207 • Factuur 6379', billed: true },
-        { id: 'gs-jul-02b', datum: '2026-07-02', klant: 'Project / Opdracht juli (middag)', locatie: '', van: '16:00', tot: '23:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jul-03', datum: '2026-07-03', klant: 'Project / Opdracht juli', locatie: '', van: '12:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-jul-02', datum: '2026-07-02', klant: 'Seeing and Hearing bv', locatie: 'Amsterdam', van: '08:00', tot: '15:00', pauze: 0, reis: 120, vervoer: 'Geen', km: 0, onkosten: 0, opm: '0207 • Factuur 6379', billed: true },
 
         // SEPTEMBER 2026
         { id: 'gs-sep-22', datum: '2026-09-22', klant: 'logistiek', locatie: 'zaak', van: '14:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
@@ -1021,30 +1015,27 @@
         { id: 'gs-okt-21', datum: '2026-10-21', klant: 'AV-Support', locatie: 'Okura Hotel Amsterdam', van: '06:30', tot: '17:00', pauze: 0, reis: 60, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6384', billed: true },
         { id: 'gs-okt-28', datum: '2026-10-28', klant: 'AV-Support', locatie: 'WTC Amsterdam', van: '07:30', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6385', billed: true },
 
-        // NOVEMBER 2026
+        // NOVEMBER 2026 (EXACT CONFORM GEPLAKTE SHEET-TAB)
         { id: 'gs-nov-02', datum: '2026-11-02', klant: 'logistics', locatie: 'zaak', van: '14:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-03', datum: '2026-11-03', klant: 'Seeing and Hearing bv', locatie: 'Amsterdam', van: '08:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: '031126 • Factuur 6387', billed: true },
-        { id: 'gs-nov-05', datum: '2026-11-05', klant: 'AV-Support', locatie: 'Jaarbeurs Utrecht', van: '18:00', tot: '21:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '051126 • Factuur 6386', billed: true },
-        { id: 'gs-nov-08', datum: '2026-11-08', klant: 'Seeing and Hearing bv', locatie: 'Muziekgebouw Amsterdam', van: '10:00', tot: '14:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '081126 afbouw • Factuur 6387', billed: true },
-        { id: 'gs-nov-11', datum: '2026-11-11', klant: 'AV-Support', locatie: '', van: '08:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-12', datum: '2026-11-12', klant: 'Avex B.V.', locatie: 'Nyenrode', van: '12:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '121126 • Factuur 6388', billed: true },
-        { id: 'gs-nov-13', datum: '2026-11-13', klant: 'AV-Support', locatie: 'Shell Amsterdam', van: '08:30', tot: '15:30', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-15a', datum: '2026-11-15', klant: 'INDIVIDEO BV', locatie: 'ITA', van: '08:15', tot: '12:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '151126 • Factuur 6390', billed: true },
-        { id: 'gs-nov-15b', datum: '2026-11-15', klant: 'AV-Support', locatie: 'ITA', van: '08:00', tot: '12:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-16', datum: '2026-11-16', klant: 'INDIVIDEO BV', locatie: 'ITA', van: '08:30', tot: '17:30', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '161126 • Factuur 6390', billed: true },
-        { id: 'gs-nov-18', datum: '2026-11-18', klant: 'AV-Support', locatie: '', van: '15:00', tot: '23:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-19', datum: '2026-11-19', klant: 'AV-Support', locatie: '', van: '07:00', tot: '12:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-20', datum: '2026-11-20', klant: 'AV-Support', locatie: '', van: '10:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-22', datum: '2026-11-22', klant: 'AV-Support', locatie: '', van: '10:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt share 130 km', billed: false },
-        { id: 'gs-nov-23', datum: '2026-11-23', klant: 'AV-Support', locatie: '', van: '06:00', tot: '23:45', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-25', datum: '2026-11-25', klant: 'AV-Support', locatie: 'Spant', van: '09:00', tot: '22:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'Borent', billed: false },
-        { id: 'gs-nov-27', datum: '2026-11-27', klant: 'AV-Support', locatie: 'Spant', van: '07:00', tot: '00:50', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'T', billed: false },
-        { id: 'gs-nov-29', datum: '2026-11-29', klant: 'AV-Support', locatie: 'Fokker Terminal', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Sixt share 130km', billed: false },
-        { id: 'gs-nov-30', datum: '2026-11-30', klant: 'AV-Support', locatie: 'Fokker Terminal', van: '07:00', tot: '00:15', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'Doorlopende productie', billed: false },
-
-        // DECEMBER 2026
-        { id: 'gs-dec-01', datum: '2026-12-01', klant: 'AVDO', locatie: '', van: '14:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-dec-02', datum: '2026-12-02', klant: 'AVDO', locatie: '', van: '12:00', tot: '17:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false }
+        { id: 'gs-nov-03', datum: '2026-11-03', klant: 'S&H', locatie: 'Ams', van: '11:00', tot: '17:00', pauze: 0, reis: 90, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt en OV', billed: false },
+        { id: 'gs-nov-05', datum: '2026-11-05', klant: 'AV support', locatie: 'Jaarbeurs', van: '18:00', tot: '21:00', pauze: 0, reis: 120, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Trein OV', billed: false },
+        { id: 'gs-nov-08', datum: '2026-11-08', klant: 's&h', locatie: 'miziekgebouw', van: '10:00', tot: '14:00', pauze: 0, reis: 60, vervoer: 'Fiets', km: 0, onkosten: 0, opm: 'fiets', billed: false },
+        { id: 'gs-nov-10', datum: '2026-11-10', klant: 'boekhouden', locatie: 'zaak', van: '11:00', tot: '14:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-nov-12', datum: '2026-11-12', klant: 'Avex', locatie: 'Breukelen Nyenrode', van: '11:00', tot: '19:00', pauze: 0, reis: 225, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV trein + sixt sleutel auto in te leveren', billed: false },
+        { id: 'gs-nov-13', datum: '2026-11-13', klant: 'Av support shell', locatie: 'shell ams', van: '08:30', tot: '15:30', pauze: 0, reis: 60, vervoer: 'Fiets', km: 0, onkosten: 0, opm: 'fiets', billed: false },
+        { id: 'gs-nov-15', datum: '2026-11-15', klant: 'indyvideo', locatie: 'ITA', van: '08:00', tot: '12:00', pauze: 0, reis: 60, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
+        { id: 'gs-nov-16', datum: '2026-11-16', klant: 'indyvideo', locatie: 'ITA', van: '08:30', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: true },
+        { id: 'gs-nov-17', datum: '2026-11-17', klant: 'Q ACS', locatie: 'RAI', van: '13:00', tot: '21:00', pauze: 0, reis: 90, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: false },
+        { id: 'gs-nov-18', datum: '2026-11-18', klant: 'Q ACS', locatie: 'RAI', van: '15:00', tot: '23:00', pauze: 0, reis: 0, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: false },
+        { id: 'gs-nov-19', datum: '2026-11-19', klant: 'boekhouden', locatie: 'zaak', van: '07:00', tot: '12:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-nov-20', datum: '2026-11-20', klant: 'logistiek mfn', locatie: 'zaak', van: '10:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-nov-22', datum: '2026-11-22', klant: '', locatie: 'Fokker Terminal', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt share 130 km', billed: false },
+        { id: 'gs-nov-24', datum: '2026-11-24', klant: 'logistiek', locatie: 'zaak', van: '09:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-nov-25', datum: '2026-11-25', klant: 'WB.nl', locatie: 'BoRent Mwee FortVoordorp', van: '06:00', tot: '23:45', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'huurbus Bo Rent, parkeer 260 km', billed: false },
+        { id: 'gs-nov-26', datum: '2026-11-26', klant: 'MfN Nesta', locatie: 'Spant', van: '09:00', tot: '22:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'Borent parkeer, diner Boone adviece', billed: false },
+        { id: 'gs-nov-27', datum: '2026-11-27', klant: 'mfN Nesta', locatie: 'Spant', van: '07:00', tot: '00:50', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Borent retour -SIxt gebruikt erbij diner Klaas Tasselaar 180 km', billed: false },
+        { id: 'gs-nov-29', datum: '2026-11-29', klant: 'Boekhouding', locatie: 'zaak', van: '12:30', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
+        { id: 'gs-nov-30', datum: '2026-11-30', klant: 'AVEQ', locatie: 'Fokker Terminal', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Sixt share 130km', billed: false }
       ],
 
       projects: [
@@ -1222,9 +1213,6 @@
       }, 2800);
     }
 
-    // =========================================================
-    // TIJD & FORMATTING HELPERS
-    // =========================================================
     function parseTimeToMinutes(hhmm) {
       if (!hhmm || !hhmm.includes(':')) return 0;
       const [h, m] = hhmm.split(':').map(Number);
@@ -1311,9 +1299,6 @@
       };
     }
 
-    // =========================================================
-    // NAVIGATIE & MOBIEL MENU
-    // =========================================================
     const TAB_META = {
       dashboard: {
         title: 'Dashboard & Urencriterium 2026',
@@ -1370,9 +1355,6 @@
       document.getElementById('sidebar-nav').classList.toggle('hidden');
     }
 
-    // =========================================================
-    // WERKTIMER IN SIDEBAR
-    // =========================================================
     function updateTimerDisplay() {
       const h = Math.floor(timerSeconds / 3600);
       const m = Math.floor((timerSeconds % 3600) / 60);
@@ -1446,9 +1428,6 @@
       showToast(`${mins} minuten opgeslagen in Uren & Ritten.`);
     }
 
-    // =========================================================
-    // DASHBOARD & GRAFIEK
-    // =========================================================
     function renderDashboard() {
       let totalWorkMin = 0;
       let totalTravelMin = 0;
@@ -1571,9 +1550,6 @@
       }
     }
 
-    // =========================================================
-    // TAB 2: UREN- & RITTENREGISTRATIE
-    // =========================================================
     function saveRegistration(event) {
       event.preventDefault();
       const editId = document.getElementById('reg-edit-id').value;
@@ -1693,7 +1669,7 @@
           return `
             <tr class="hover:bg-slate-50/80 transition">
               <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-800">${formatDateNL(r.datum)}</td>
-              <td class="py-3 px-3 font-semibold text-slate-900">${escapeHTML(r.klant)}</td>
+              <td class="py-3 px-3 font-semibold text-slate-900">${escapeHTML(r.klant || '-')}</td>
               <td class="py-3 px-3 text-slate-600">${escapeHTML(r.locatie || '-')}</td>
               <td class="py-3 px-3 whitespace-nowrap font-mono text-slate-600">${escapeHTML(r.van)}–${escapeHTML(r.tot)}</td>
               <td class="py-3 px-3 text-right font-mono text-slate-700">${formatHHMM(wMin)}</td>
@@ -1720,9 +1696,6 @@
       document.getElementById('badge-reg-count').textContent = state.registrations.length;
     }
 
-    // =========================================================
-    // TAB 3: FACTUURGENERATOR (LAYOUT CONFORM FACTUUR-6390.PDF)
-    // =========================================================
     function populateInvoiceClientSelect() {
       const sel = document.getElementById('inv-klant-select');
       const statusBadge = document.getElementById('inv-json-status');
@@ -2133,9 +2106,6 @@
       showToast(`${count} registraties gemarkeerd als gefactureerd.`);
     }
 
-    // =========================================================
-    // TAB 4: EIGEN PROJECTEN (BEWERKBAAR)
-    // =========================================================
     function saveProject(event) {
       event.preventDefault();
       const editId = document.getElementById('proj-edit-id').value;
@@ -2257,9 +2227,6 @@
       }).join('');
     }
 
-    // =========================================================
-    // TAB 5: KLANTEN & TARIEVEN
-    // =========================================================
     function addClient(event) {
       event.preventDefault();
       const naam = document.getElementById('client-naam').value.trim();
@@ -2356,9 +2323,6 @@
       `).join('');
     }
 
-    // =========================================================
-    // TAB 6: BTW & BELASTING 2026 (ALLE VERSTuurde FACTUREN)
-    // =========================================================
     function renderTaxTab() {
       const kmRate = parseFloat(document.getElementById('tax-km-rate').value) || 0;
       const extraCosts = parseFloat(document.getElementById('tax-extra-costs').value) || 0;
@@ -2387,9 +2351,6 @@
       document.getElementById('tax-sum-reserve').textContent = formatEUR(totalReserve);
     }
 
-    // =========================================================
-    // EXPORT, IMPORT & RESET
-    // =========================================================
     function exportCSV() {
       const headers = ['Datum', 'Klant', 'Locatie', 'Van', 'Tot', 'Pauze_min', 'Reis_min', 'Vervoer', 'KM', 'Onkosten', 'Opmerkingen', 'Gefactureerd'];
       const rows = state.registrations.map(r => [
@@ -2495,9 +2456,6 @@
       showToast('Google Sheet-data 2026 hersteld.');
     }
 
-    // =========================================================
-    // INITIALISATIE
-    // =========================================================
     function refreshAll() {
       renderDashboard();
       renderRegistrationsTable();
