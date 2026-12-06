@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHEV-A Admin — Agenda JSON Laden (GSheet) & Volledige App Export</title>
+  <title>CHEV-A Admin — Agenda JSON Laden & Volledige App Export</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -33,7 +33,7 @@
 
     .app-shell {
       display: grid;
-      grid-template-columns: 275px 1fr;
+      grid-template-columns: 270px 1fr;
       min-height: 100vh;
     }
 
@@ -111,21 +111,6 @@
       gap: 10px;
     }
 
-    .option-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .option-row input {
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
     button, .btn-file {
       display: inline-flex;
       align-items: center;
@@ -184,7 +169,7 @@
     /* Hoofdinhoud */
     .main {
       padding: 28px;
-      max-width: 1320px;
+      max-width: 1300px;
       width: 100%;
       margin: 0 auto;
     }
@@ -357,7 +342,7 @@
     <aside class="sidebar">
       <div class="brand">
         <span>CHEV-A Admin</span>
-        <span class="badge">GSHEET JSON</span>
+        <span class="badge">JSON</span>
       </div>
 
       <nav class="nav-group">
@@ -376,11 +361,6 @@
           Laad Agenda JSON
         </label>
         <input type="file" id="agendaJsonInput" accept=".json,application/json" />
-
-        <label class="option-row">
-          <input type="checkbox" id="mergeImportCheckbox" checked />
-          <span>Samenvoegen met bestaande data</span>
-        </label>
 
         <!-- Knop om de hele app-data als JSON te exporteren -->
         <button type="button" id="exportFullJsonBtn" class="btn-success">
@@ -402,7 +382,7 @@
       <header class="header">
         <div>
           <h1 id="pageTitle">Agenda / Registraties</h1>
-          <p id="pageSubtitle">Importeer GSheet-agenda-JSON en exporteer de volledige applicatiedata.</p>
+          <p id="pageSubtitle">Beheer en importeer je agenda-JSON en exporteer de volledige applicatiedata.</p>
         </div>
         <div class="toolbar">
           <label class="btn-file btn-primary" for="agendaJsonInput">
@@ -524,7 +504,7 @@
 
     const DEFAULT_STATE = {
       appName: "CHEV-A Admin",
-      schemaVersion: "1.1.0",
+      schemaVersion: "1.0.0",
       exportedAt: null,
       registrations: [
         {
@@ -604,7 +584,7 @@
         const parsed = JSON.parse(raw);
         return {
           appName: parsed.appName || "CHEV-A Admin",
-          schemaVersion: parsed.schemaVersion || "1.1.0",
+          schemaVersion: parsed.schemaVersion || "1.0.0",
           exportedAt: parsed.exportedAt || null,
           registrations: Array.isArray(parsed.registrations) ? parsed.registrations : [],
           projects: Array.isArray(parsed.projects) ? parsed.projects : [],
@@ -634,7 +614,7 @@
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => {
         toast.classList.remove("show");
-      }, 3200);
+      }, 3000);
     }
 
     function escapeHtml(value) {
@@ -645,364 +625,100 @@
         .replace(/"/g, """);
     }
 
-    /* =====================================================================
-       GSHEET JSON IMPORT HULPFUNCTIES
-       ===================================================================== */
-
-    function parseGSheetDate(rawDate, fallbackYear = "2026") {
-      if (!rawDate) return "";
-      const str = String(rawDate).trim();
-
-      // Al in JJJJ-MM-DD formaat
-      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-
-      // DD-MM-JJJJ of DD/MM/JJJJ
-      const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
-      if (dmyMatch) {
-        const dd = String(dmyMatch[1]).padStart(2, "0");
-        const mm = String(dmyMatch[2]).padStart(2, "0");
-        let yy = dmyMatch[3];
-        if (yy.length === 2) yy = "20" + yy;
-        return `${yy}-${mm}-${dd}`;
-      }
-
-      const months = {
-        jan: "01", januari: "01",
-        feb: "02", februari: "02",
-        mrt: "03", mar: "03", maart: "03",
-        apr: "04", april: "04",
-        mei: "05", may: "05",
-        jun: "06", juni: "06",
-        jul: "07", juli: "07",
-        aug: "08", augustus: "08",
-        sep: "09", sept: "09", september: "09",
-        okt: "10", oct: "10", oktober: "10",
-        nov: "11", november: "11",
-        dec: "12", december: "12"
-      };
-
-      const clean = str.replace(/\s+/g, " ").toLowerCase();
-      const m = clean.match(/\b(\d{1,2})[\s\-./]+([a-z]+)(?:[\s\-./]+(\d{1,4}))?\b/);
-      if (!m) return "";
-
-      const day = String(m[1]).padStart(2, "0");
-      const mon = months[m[2]];
-      if (!mon) return "";
-
-      let yr = m[3] || fallbackYear;
-      if (yr.length === 1) yr = "202" + yr;
-      else if (yr.length === 2) yr = "20" + yr;
-
-      return `${yr}-${mon}-${day}`;
-    }
-
-    function parseMinutesFromGSheet(val) {
-      if (val === undefined || val === null || val === "") return 0;
-      if (typeof val === "number") return isNaN(val) ? 0 : Math.round(val);
-
-      const s = String(val).trim();
-      const hm = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-      if (hm) return parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10);
-
-      const num = parseFloat(s.replace(",", "."));
-      return isNaN(num) ? 0 : Math.round(num);
-    }
-
-    function normalizeTimeHHMM(val, fallback = "09:00") {
-      if (!val) return fallback;
-      const s = String(val).trim();
-      const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-      if (!m) return fallback;
-      return `${String(m[1]).padStart(2, "0")}:${String(m[2]).padStart(2, "0")}`;
-    }
-
-    function extractTransportAndKMFromGSheet(opm, vervoerRaw, kmRaw) {
-      const txt = `${vervoerRaw || ""} ${opm || ""}`.toLowerCase();
-
-      let vervoer = "Geen";
-      if (vervoerRaw && String(vervoerRaw).trim()) {
-        vervoer = String(vervoerRaw).trim();
-      } else if (txt.includes("sixt") || txt.includes("slxt") || txt.includes("huurauto") || txt.includes("borent")) {
-        vervoer = "Sixt / Huurauto";
-      } else if (txt.includes("ov") || txt.includes("tram") || txt.includes("trein") || txt.includes("bus")) {
-        vervoer = "OV";
-      } else if (txt.includes("fiets")) {
-        vervoer = "Fiets";
-      } else if (txt.includes("eigen")) {
-        vervoer = "Eigen auto";
-      }
-
-      let km = Number(String(kmRaw ?? "").replace(",", "."));
-      if (!km || isNaN(km)) {
-        const kmMatch = txt.match(/(\d+(?:[.,]\d+)?)\s*km\b/);
-        km = kmMatch ? parseFloat(kmMatch[1].replace(",", ".")) : 0;
-      }
-
-      return { vervoer, km: isNaN(km) ? 0 : km };
-    }
-
     /**
-     * Haalt een veld uit een GSheet-JSON-object op basis van meerdere mogelijke kolom-/sleutelnamen.
+     * Normaliseert een agenda-item zodat zowel volledige registraties
+     * als losse agenda-objecten (met bijv. titel/start/eind of datum/klant/van/tot) werken.
      */
-    function pickField(obj, keys) {
-      if (!obj || typeof obj !== "object") return undefined;
-      const entries = Object.entries(obj);
-      for (const key of keys) {
-        const target = key.toLowerCase();
-        const found = entries.find(([k]) => k.toLowerCase().replace(/\s+/g, " ").trim() === target);
-        if (found && found[1] !== undefined && found[1] !== null && String(found[1]).trim() !== "") {
-          return found[1];
-        }
-      }
-      for (const key of keys) {
-        const target = key.toLowerCase();
-        const found = entries.find(([k]) => k.toLowerCase().includes(target));
-        if (found && found[1] !== undefined && found[1] !== null && String(found[1]).trim() !== "") {
-          return found[1];
-        }
-      }
-      return undefined;
-    }
-
-    /**
-     * Converteert een GSheet 2D-matrix (bijv. uit Google Sheets API `values` of export) naar objecten.
-     */
-    function matrixToRecords(matrix) {
-      if (!Array.isArray(matrix) || matrix.length < 2) return [];
-      const headers = matrix[0].map((h, i) => String(h || `col_${i}`).trim());
-      return matrix.slice(1).map((row) => {
-        const record = {};
-        headers.forEach((h, idx) => {
-          record[h] = row[idx] ?? "";
-        });
-        return record;
-      });
-    }
-
-    /**
-     * Normaliseert een agenda-item / GSheet-rij naar een CHEV-A registratie.
-     * Geeft `null` terug als de regel een lege/totaalregel uit GSheet is.
-     */
-    function normalizeGSheetAgendaItem(item, index = 0) {
-      if (!item || typeof item !== "object") return null;
-
-      const datumRaw = pickField(item, ["datum", "date", "start", "dag"]);
-      const klantRaw = pickField(item, ["klant", "opdrachtgever", "client", "titel", "title", "onderwerp"]);
-      const locatieRaw = pickField(item, ["locatie", "location", "plaats"]);
-      const vanRaw = pickField(item, ["van", "starttijd", "begin"]);
-      const totRaw = pickField(item, ["tot", "eindtijd", "einde"]);
-      const reisRaw = pickField(item, ["reis", "reistijd", "tijd op reis", "travel"]);
-      const totaalUurRaw = pickField(item, ["totaaluur", "totaal uren", "totaal", "uren"]);
-      const vervoerRaw = pickField(item, ["vervoer", "eigen vervoer", "transport"]);
-      const kmRaw = pickField(item, ["km", "kilometers"]);
-      const onkostenRaw = pickField(item, ["onkosten", "kosten", "expenses"]);
-      const opmRaw = pickField(item, ["opmerkingen", "opmerkinger", "opm", "notities", "notes", "beschrijving"]);
-
-      const combinedText = `${datumRaw || ""} ${klantRaw || ""} ${locatieRaw || ""} ${opmRaw || ""}`.toLowerCase();
-      if (combinedText.includes("totalen voor de maand") || combinedText.includes("totaal maand")) {
-        return null;
-      }
-
-      const datum = parseGSheetDate(datumRaw);
-      const klant = String(klantRaw || "").replace(/\s+/g, " ").trim();
-      const locatie = String(locatieRaw || "").replace(/\s+/g, " ").trim();
-      const van = normalizeTimeHHMM(vanRaw, "09:00");
-      const tot = normalizeTimeHHMM(totRaw, "09:00");
-      const reis = parseMinutesFromGSheet(reisRaw);
-      const totaalMin = parseMinutesFromGSheet(totaalUurRaw);
-      let opm = String(opmRaw || "").replace(/\s+/g, " ").trim();
-
-      // Sla lege GSheet-dagen (0:00 zonder klant/locatie/opmerking) over
-      const hasZeroTimes = (!vanRaw || vanRaw === "0:00" || vanRaw === "00:00") && (!totRaw || totRaw === "0:00" || totRaw === "00:00");
-      if (!klant && !locatie && !opm && reis === 0 && totaalMin === 0 && hasZeroTimes) {
-        return null;
-      }
-
-      if (totaalMin > 0 && (!vanRaw || !totRaw)) {
-        const hrs = Math.floor(totaalMin / 60);
-        const mins = String(totaalMin % 60).padStart(2, "0");
-        const sheetLabel = `GSheet-totaal: ${hrs}:${mins}`;
-        opm = opm ? `${opm} • ${sheetLabel}` : sheetLabel;
-      }
-
-      const { vervoer, km } = extractTransportAndKMFromGSheet(opm, vervoerRaw, kmRaw);
-      const onkosten = Number(String(onkostenRaw ?? "0").replace(",", ".")) || 0;
+    function normalizeAgendaItem(item, index = 0) {
+      const startDate = item.datum || (typeof item.start === "string" ? item.start.slice(0, 10) : "");
+      const vanTime = item.van || (typeof item.start === "string" && item.start.includes("T") ? item.start.split("T")[1].slice(0, 5) : "09:00");
+      const totTime = item.tot || (typeof item.end === "string" && item.end.includes("T") ? item.end.split("T")[1].slice(0, 5) : "17:00");
 
       return {
-        id: item.id || `gsheet-${datum || "2026"}-${index}-${Date.now().toString(36)}`,
-        datum: datum || new Date().toISOString().slice(0, 10),
-        klant: klant || (locatie ? `Werk (${locatie})` : "Algemeen"),
-        locatie,
-        van,
-        tot,
+        id: item.id || `agenda-${Date.now()}-${index}`,
+        datum: startDate || new Date().toISOString().slice(0, 10),
+        klant: item.klant || item.titel || item.title || "Agenda-item",
+        locatie: item.locatie || item.location || "",
+        van: vanTime,
+        tot: totTime,
         pauze: Number(item.pauze) || 0,
-        reis,
-        vervoer,
-        km,
-        onkosten,
-        opm,
+        reis: Number(item.reis) || 0,
+        vervoer: item.vervoer || "Geen",
+        km: Number(item.km) || 0,
+        onkosten: Number(item.onkosten) || 0,
+        opm: item.opm || item.notities || item.beschrijving || "",
         billed: Boolean(item.billed)
       };
     }
 
     /**
-     * Normaliseert klanten/tarieven uit een GSheet-JSON export.
-     */
-    function normalizeGSheetClient(item, index = 0) {
-      if (!item || typeof item !== "object") return null;
-      const naam = String(pickField(item, ["naam", "klant", "opdrachtgever", "client"]) || "").trim();
-      if (!naam) return null;
-
-      const tariefRaw = pickField(item, ["tarief", "dagprijs", "uurtarief", "prijs", "rate"]);
-      const tarief = Number(String(tariefRaw ?? "0").replace(/[€\s]/g, "").replace(",", ".")) || 0;
-      const kmInfo = String(
-        pickField(item, ["kminfo", "km-info", "kilometervergoeding", "voorwaarden", "km", "opmerkingen"]) ||
-        "Geïmporteerd uit GSheet"
-      ).trim();
-
-      return {
-        id: item.id || `cl-gs-${index + 1}`,
-        naam,
-        tarief,
-        kmInfo
-      };
-    }
-
-    /**
-     * Laadt een Agenda JSON-bestand (inclusief GSheet JSON-varianten) in de applicatie.
+     * Laadt een Agenda JSON-bestand in de applicatie.
+     * Ondersteunt:
+     * - Een JSON-object met { registrations: [...] } of { agenda: [...] } of { items: [...] }
+     * - Een directe JSON-array met agenda-items [...]
+     * - Een volledige app-JSON met ook clients / projects / invoiceClients
      */
     function handleAgendaJsonUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      const mergeMode = document.getElementById("mergeImportCheckbox")?.checked ?? true;
       const reader = new FileReader();
-
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(String(e.target.result || ""));
 
           let rawItems = [];
-          let rawClients = [];
-          let rawProjects = [];
-          let rawInvoiceClients = [];
-
           if (Array.isArray(parsed)) {
-            rawItems = parsed.length > 0 && Array.isArray(parsed[0]) ? matrixToRecords(parsed) : parsed;
+            rawItems = parsed;
           } else if (parsed && typeof parsed === "object") {
             if (Array.isArray(parsed.registrations)) rawItems = parsed.registrations;
             else if (Array.isArray(parsed.agenda)) rawItems = parsed.agenda;
             else if (Array.isArray(parsed.items)) rawItems = parsed.items;
             else if (Array.isArray(parsed.events)) rawItems = parsed.events;
-            else if (Array.isArray(parsed.rows)) rawItems = parsed.rows;
-            else if (Array.isArray(parsed.data)) rawItems = parsed.data;
-            else if (Array.isArray(parsed.values)) rawItems = matrixToRecords(parsed.values);
-
-            if (Array.isArray(parsed.clients)) rawClients = parsed.clients;
-            if (Array.isArray(parsed.projects)) rawProjects = parsed.projects;
-            if (Array.isArray(parsed.invoiceClients)) rawInvoiceClients = parsed.invoiceClients;
           }
 
-          const normalizedRegistrations = rawItems
-            .map((item, idx) => normalizeGSheetAgendaItem(item, idx))
-            .filter(Boolean);
-
-          const normalizedClients = rawClients
-            .map((c, idx) => normalizeGSheetClient(c, idx))
-            .filter(Boolean);
-
-          if (normalizedRegistrations.length === 0 && normalizedClients.length === 0) {
-            showToast("Geen bruikbare agenda- of klantdata gevonden in het JSON-bestand.");
+          if (!Array.isArray(rawItems) || rawItems.length === 0) {
+            showToast("Geen geldige agenda-items gevonden in het JSON-bestand.");
             event.target.value = "";
             return;
           }
 
-          if (mergeMode) {
-            // Voeg toe of update bestaande items op id of datum+klant+van
-            const existingMap = new Map();
-            appState.registrations.forEach((r) => {
-              const key = `${r.datum}|${r.klant.toLowerCase()}|${r.van}`;
-              existingMap.set(r.id, r);
-              existingMap.set(key, r);
-            });
+          const normalized = rawItems.map((item, idx) => normalizeAgendaItem(item, idx));
+          appState.registrations = normalized;
 
-            normalizedRegistrations.forEach((reg) => {
-              const key = `${reg.datum}|${reg.klant.toLowerCase()}|${reg.van}`;
-              if (existingMap.has(reg.id)) {
-                const target = existingMap.get(reg.id);
-                Object.assign(target, reg, { id: target.id });
-              } else if (existingMap.has(key)) {
-                const target = existingMap.get(key);
-                Object.assign(target, reg, { id: target.id });
-              } else {
-                appState.registrations.push(reg);
-                existingMap.set(reg.id, reg);
-                existingMap.set(key, reg);
-              }
-            });
-
-            if (normalizedClients.length > 0) {
-              const clientByName = new Map(appState.clients.map((c) => [c.naam.toLowerCase(), c]));
-              normalizedClients.forEach((nc) => {
-                const k = nc.naam.toLowerCase();
-                if (clientByName.has(k)) {
-                  Object.assign(clientByName.get(k), { tarief: nc.tarief || clientByName.get(k).tarief, kmInfo: nc.kmInfo || clientByName.get(k).kmInfo });
-                } else {
-                  appState.clients.push(nc);
-                  clientByName.set(k, nc);
-                }
-              });
+          // Als het JSON-bestand ook clients/projects bevat, neem die desgewenst mee
+          if (!Array.isArray(parsed) && parsed && typeof parsed === "object") {
+            if (Array.isArray(parsed.clients) && parsed.clients.length > 0) {
+              appState.clients = parsed.clients;
             }
-
-            if (rawProjects.length > 0) {
-              appState.projects = rawProjects;
+            if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+              appState.projects = parsed.projects;
             }
-            if (rawInvoiceClients.length > 0) {
-              appState.invoiceClients = rawInvoiceClients;
+            if (Array.isArray(parsed.invoiceClients) && parsed.invoiceClients.length > 0) {
+              appState.invoiceClients = parsed.invoiceClients;
             }
-          } else {
-            appState.registrations = normalizedRegistrations;
-            if (normalizedClients.length > 0) appState.clients = normalizedClients;
-            if (rawProjects.length > 0) appState.projects = rawProjects;
-            if (rawInvoiceClients.length > 0) appState.invoiceClients = rawInvoiceClients;
           }
 
-          // Synchroniseer klanten uit registraties naar clients & invoiceClients
+          // Zorg dat alle klanten uit registraties ook in clients voorkomen
           const existingNames = new Set(appState.clients.map((c) => c.naam.toLowerCase()));
-          appState.registrations.forEach((reg, idx) => {
+          normalized.forEach((reg, idx) => {
             if (reg.klant && !existingNames.has(reg.klant.toLowerCase())) {
               existingNames.add(reg.klant.toLowerCase());
               appState.clients.push({
                 id: `cl-auto-${Date.now()}-${idx}`,
                 naam: reg.klant,
                 tarief: 0,
-                kmInfo: "Automatisch toegevoegd vanuit GSheet-agenda-JSON"
-              });
-            }
-          });
-
-          const invNames = new Set(appState.invoiceClients.map((c) => String(c.naam || "").toLowerCase()));
-          appState.clients.forEach((c) => {
-            if (!invNames.has(c.naam.toLowerCase())) {
-              invNames.add(c.naam.toLowerCase());
-              appState.invoiceClients.push({
-                naam: c.naam,
-                tarief: c.tarief || 0,
-                adres: "",
-                contact: ""
+                kmInfo: "Automatisch toegevoegd vanuit agenda-JSON"
               });
             }
           });
 
           saveState();
           renderAll();
-          showToast(
-            `${normalizedRegistrations.length} agenda-regels geïmporteerd (${mergeMode ? "samengevoegd" : "vervangen"}).`
-          );
+          showToast(`${normalized.length} agenda-items geladen uit "${file.name}".`);
         } catch (err) {
           console.error(err);
-          showToast("Ongeldig JSON-bestand. Controleer de JSON-opmaak.");
+          showToast("Ongeldig JSON-bestand. Controleer de syntax.");
         } finally {
           event.target.value = "";
         }
@@ -1153,7 +869,7 @@
       });
 
       const titles = {
-        agenda: ["Agenda / Registraties", "Laad een GSheet-agenda-JSON of bekijk de huidige registraties."],
+        agenda: ["Agenda / Registraties", "Laad een agenda-JSON of bekijk de huidige registraties."],
         klanten: ["Klanten & Tarieven", "Overzicht van opdrachtgevers, uurtarieven, dagprijzen en kilometerinfo."],
         projecten: ["Projecten", "Overzicht van lopende projecten, uren en marges."],
         json: ["Volledige App JSON", "Inspecteer, kopieer of download de complete applicatiedata als JSON."]
@@ -1185,7 +901,7 @@
     document.getElementById("resetAppBtn").addEventListener("click", () => {
       appState = {
         appName: "CHEV-A Admin",
-        schemaVersion: "1.1.0",
+        schemaVersion: "1.0.0",
         exportedAt: null,
         registrations: [],
         projects: [],
