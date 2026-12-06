@@ -3,63 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHEV-A Admin — Uren, Ritten, Facturen &amp; Belasting</title>
+  <title>CHEV-A Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    #print-only-host { display: none; }
+
     @media print {
       @page {
         size: A4 portrait;
         margin: 10mm;
       }
 
-      body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      aside,
-      header,
-      #toast-container,
-      #new-year-modal,
-      #reset-modal,
-      .no-print,
-      #tab-factuur > div > div:first-child {
+      body.is-printing-invoice > *:not(#print-only-host) {
         display: none !important;
       }
 
-      main,
-      .tab-section,
-      #tab-factuur,
-      #tab-factuur > div,
-      #tab-factuur > div > div:last-child {
+      body.is-printing-invoice #print-only-host {
         display: block !important;
         width: 100% !important;
-        max-width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        border: none !important;
-        box-shadow: none !important;
-        background: transparent !important;
       }
 
-      #invoice-a4 {
+      body.is-printing-invoice #invoice-a4 {
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
         min-height: 274mm !important;
         width: 100% !important;
         max-width: 100% !important;
-        margin: 0 !important;
-        padding: 8mm 10mm !important;
-        box-sizing: border-box !important;
-        box-shadow: none !important;
         border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 6mm 8mm !important;
+        margin: 0 !important;
         background: #ffffff !important;
       }
 
-      #invoice-footer {
+      body.is-printing-invoice #invoice-footer {
         position: static !important;
         margin-top: auto !important;
         break-inside: avoid;
@@ -70,109 +52,105 @@
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased">
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
   <datalist id="klanten-datalist"></datalist>
 
   <div class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Zijbalk -->
+    <!-- Zijbalk / Mobiele kop -->
     <aside class="w-full lg:w-72 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0">
-      <div class="p-5 space-y-6">
+      <div class="p-4 lg:p-5 space-y-4 lg:space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <div class="text-xs uppercase tracking-wider text-blue-400 font-bold">Administratie</div>
             <h1 class="text-xl font-extrabold tracking-tight text-white">CHEV-A Admin</h1>
           </div>
-          <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700" aria-label="Menu">
+          <button type="button" onclick="toggleMobileMenu()" class="lg:hidden min-h-[44px] min-w-[44px] px-3 rounded-xl bg-slate-800 text-slate-100 hover:bg-slate-700 font-bold text-base flex items-center justify-center" aria-label="Menu">
             ☰
           </button>
         </div>
 
-        <!-- Werkdag-timer -->
-        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between text-xs text-slate-400">
-            <span class="font-semibold uppercase tracking-wide">Werkdag-timer</span>
-            <span id="timer-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+        <div id="mobile-collapsible" class="hidden lg:block space-y-5">
+          <!-- Werkdag-timer -->
+          <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span class="font-semibold uppercase tracking-wide">Werkdag-timer</span>
+              <span id="timer-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            </div>
+            <div id="timer-display" class="font-mono text-2xl font-bold text-white tracking-wider">00:00:00</div>
+            <div class="flex gap-2">
+              <button type="button" id="timer-toggle-btn" onclick="toggleWorkTimer()" class="flex-1 min-h-[44px] px-3 rounded-xl bg-[#059669] hover:bg-emerald-600 text-white text-sm font-semibold transition">
+                ▶ Start
+              </button>
+              <button type="button" onclick="logWorkTimer()" class="min-h-[44px] px-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-sm font-semibold transition">
+                Boek
+              </button>
+            </div>
           </div>
-          <div id="timer-display" class="font-mono text-2xl font-bold text-white tracking-wider">00:00:00</div>
-          <div class="flex gap-2">
-            <button type="button" id="timer-toggle-btn" onclick="toggleWorkTimer()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#059669] hover:bg-emerald-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1">
-              <span>▶ Start</span>
+
+          <!-- Navigatie -->
+          <nav id="sidebar-nav" class="space-y-1.5">
+            <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[#2563EB] text-white transition">
+              <span>Dashboard</span>
             </button>
-            <button type="button" onclick="logWorkTimer()" class="py-1.5 px-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition" title="Boek tijd direct">
-              Boek
+            <button type="button" data-tab="registratie" onclick="switchTab('registratie')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+              <span>Uren &amp; Ritten</span>
+              <span id="badge-reg-count" class="px-2.5 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
+            </button>
+            <button type="button" data-tab="factuur" onclick="switchTab('factuur')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+              <span>Factuurgenerator</span>
+            </button>
+            <button type="button" data-tab="projecten" onclick="switchTab('projecten')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+              <span>Eigen Projecten</span>
+              <span id="badge-proj-count" class="px-2.5 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
+            </button>
+            <button type="button" data-tab="klanten" onclick="switchTab('klanten')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+              <span>Klanten &amp; Tarieven</span>
+              <span id="badge-klant-count" class="px-2.5 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
+            </button>
+            <button type="button" data-tab="belasting" onclick="switchTab('belasting')" class="nav-btn min-h-[44px] w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
+              <span>BTW &amp; Belasting</span>
+            </button>
+          </nav>
+
+          <!-- Import / Export -->
+          <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Import &amp; Back-up</div>
+            <label class="min-h-[44px] w-full px-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 font-semibold cursor-pointer transition flex items-center justify-center">
+              Importeer Google Sheet (CSV)
+              <input type="file" accept=".csv,text/csv" onchange="importSheetCSV(event)" class="hidden" />
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="exportJSON()" class="min-h-[44px] px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold transition">
+                Exporteer JSON
+              </button>
+              <label class="min-h-[44px] px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold cursor-pointer transition flex items-center justify-center">
+                Importeer JSON
+                <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+              </label>
+            </div>
+            <button type="button" onclick="exportCSV()" class="min-h-[44px] w-full px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+              Exporteer Uren (CSV)
+            </button>
+            <button type="button" onclick="clearAllData()" class="min-h-[44px] w-full px-3 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 font-semibold transition">
+              Wis lokale data
             </button>
           </div>
-        </div>
-
-        <!-- Navigatie -->
-        <nav id="sidebar-nav" class="space-y-1.5">
-          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[#2563EB] text-white shadow-sm transition">
-            <span>Dashboard</span>
-          </button>
-          <button type="button" data-tab="registratie" onclick="switchTab('registratie')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
-            <span>Uren &amp; Ritten</span>
-            <span id="badge-reg-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
-          </button>
-          <button type="button" data-tab="factuur" onclick="switchTab('factuur')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
-            <span>Factuurgenerator</span>
-          </button>
-          <button type="button" data-tab="projecten" onclick="switchTab('projecten')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
-            <span>Eigen Projecten</span>
-            <span id="badge-proj-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
-          </button>
-          <button type="button" data-tab="klanten" onclick="switchTab('klanten')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
-            <span>Klanten &amp; Tarieven</span>
-            <span id="badge-klant-count" class="px-2 py-0.5 text-xs rounded-full bg-slate-800 text-slate-200">0</span>
-          </button>
-          <button type="button" data-tab="belasting" onclick="switchTab('belasting')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 transition">
-            <span>BTW &amp; Belasting</span>
-          </button>
-        </nav>
-      </div>
-
-      <!-- Backup & Jaaracties -->
-      <div class="p-5 border-t border-slate-800 space-y-2 text-xs">
-        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Data &amp; Back-up</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="exportJSON()" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold transition">
-            Exporteer JSON
-          </button>
-          <label class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-center cursor-pointer transition">
-            Importeer JSON
-            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
-          </label>
-        </div>
-        <button type="button" onclick="exportCSV()" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
-          Exporteer Uren (CSV)
-        </button>
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="openNewYearModal()" class="flex-1 py-1.5 px-2 rounded-lg bg-blue-950/80 hover:bg-blue-900 text-blue-200 font-semibold transition">
-            Start 2027
-          </button>
-          <button type="button" onclick="openResetModal()" class="py-1.5 px-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 font-semibold transition">
-            Reset 2026
-          </button>
         </div>
       </div>
     </aside>
 
     <!-- Hoofdinhoud -->
     <main class="flex-1 min-w-0 flex flex-col">
-      <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-          <h2 id="page-title" class="text-xl font-bold text-slate-900">Dashboard &amp; Urencriterium</h2>
-          <p id="page-subtitle" class="text-xs text-slate-500">Actueel overzicht van gewerkte uren, ritten, verstuurde facturen en Belastingdienst-voortgang</p>
-        </div>
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-4">
+        <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard &amp; Urencriterium</h2>
+        <p id="page-subtitle" class="text-xs text-slate-500">Overzicht van gewerkte uren, ritten, facturen en urencriterium</p>
       </header>
 
-      <div class="p-6 space-y-6 flex-1">
-        <!-- ========================================================= -->
-        <!-- TAB 1: DASHBOARD                                        -->
-        <!-- ========================================================= -->
+      <div class="p-4 sm:p-6 space-y-6 flex-1">
+        <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-section space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
-              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Totaal Uren (Werk + Reis)</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">Totaal Uren (Werk + Reis)</div>
               <div class="flex items-baseline gap-2">
                 <span id="kpi-total-hhmm" class="text-2xl font-extrabold font-mono text-slate-900">0:00</span>
                 <span id="kpi-total-dec" class="text-xs font-mono text-slate-500">(0,00 uur)</span>
@@ -181,36 +159,34 @@
             </div>
 
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
-              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Omzet Verstuurde Facturen</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">Omzet Facturen</div>
               <div id="kpi-facturen-omzet" class="text-2xl font-extrabold text-[#2563EB]">€ 0,00</div>
-              <div id="kpi-facturen-sub" class="text-xs text-slate-500">Laad JSON-backup om verstuurde facturen te tellen</div>
+              <div id="kpi-facturen-sub" class="text-xs text-slate-500">0 opgeslagen facturen</div>
             </div>
 
             <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
-              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">KM-vergoeding &amp; Onkosten</div>
+              <div class="text-xs font-semibold text-slate-500 uppercase">KM-vergoeding &amp; Onkosten</div>
               <div id="kpi-km-onkosten" class="text-2xl font-extrabold text-[#059669]">€ 0,00</div>
-              <div id="kpi-km-detail" class="text-xs text-slate-500">0 km (€ 0,00) + € 0,00 onkosten</div>
+              <div id="kpi-km-detail" class="text-xs text-slate-500">0 km + € 0,00 onkosten</div>
             </div>
           </div>
 
-          <!-- Urencriterium -->
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Urencriterium Belastingdienst (1.225 uur)</h3>
-                <p class="text-xs text-slate-500">Geboekt: <strong id="uc-current" class="font-mono text-slate-800">0:00</strong> • Resterend: <strong id="uc-remaining" class="font-mono text-slate-800">1225:00</strong></p>
+                <h3 class="text-base font-bold text-slate-900">Urencriterium (1.225 uur)</h3>
+                <p class="text-xs text-slate-500">Geboekt: <strong id="uc-current" class="font-mono">0:00</strong> • Resterend: <strong id="uc-remaining" class="font-mono">1225:00</strong></p>
               </div>
-              <span id="urencriterium-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">0,0% behaald</span>
+              <span id="urencriterium-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">0,0%</span>
             </div>
             <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
               <div id="uc-progress-bar" class="h-full bg-[#2563EB] transition-all duration-300" style="width: 0%"></div>
             </div>
           </div>
 
-          <!-- Grafiek + Maandoverzicht -->
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div class="xl:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col">
-              <h3 class="text-base font-bold text-slate-900 mb-3">Uren per Maand (Werk &amp; Reistijd)</h3>
+            <div class="xl:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Uren per Maand</h3>
               <div class="relative h-72 w-full">
                 <canvas id="monthlyHoursChart"></canvas>
               </div>
@@ -237,59 +213,49 @@
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 2: UREN & RITTEN                                      -->
-        <!-- ========================================================= -->
+        <!-- TAB 2: UREN & RITTEN -->
         <section id="tab-registratie" class="tab-section hidden space-y-6">
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
               <h2 id="reg-form-title" class="text-base font-bold text-slate-900">Nieuwe Uren- of Rittenregistratie</h2>
-              <button type="button" id="reg-cancel-edit-btn" onclick="resetRegForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800">
+              <button type="button" id="reg-cancel-edit-btn" onclick="resetRegForm()" class="hidden min-h-[44px] px-3 text-xs font-semibold text-slate-500">
                 Annuleren
               </button>
             </div>
 
             <form id="reg-form" onsubmit="saveRegistration(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               <input type="hidden" id="reg-edit-id" value="" />
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Datum *</label>
-                <input type="date" id="reg-datum" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="date" id="reg-datum" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Klant / Activiteit *</label>
-                <input type="text" id="reg-klant" list="klanten-datalist" required placeholder="Bijv. INDIVIDEO BV, WoningbouwersNL..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="reg-klant" list="klanten-datalist" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Locatie</label>
-                <input type="text" id="reg-locatie" placeholder="Bijv. Amsterdam, RAI..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="reg-locatie" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Van</label>
-                <input type="time" id="reg-van" value="09:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="time" id="reg-van" value="09:00" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tot</label>
-                <input type="time" id="reg-tot" value="17:00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="time" id="reg-tot" value="17:00" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Pauze (min)</label>
-                <input type="number" id="reg-pauze" value="0" min="0" step="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="reg-pauze" value="0" min="0" step="5" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Reistijd (min)</label>
-                <input type="number" id="reg-reis" value="0" min="0" step="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="reg-reis" value="0" min="0" step="5" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Vervoer</label>
-                <select id="reg-vervoer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                <select id="reg-vervoer" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm bg-white">
                   <option value="Geen">Geen</option>
                   <option value="Eigen auto">Eigen auto</option>
                   <option value="Sixt / Huurauto">Sixt / Huurauto</option>
@@ -297,64 +263,38 @@
                   <option value="Fiets">Fiets</option>
                 </select>
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kilometers</label>
-                <input type="number" id="reg-km" value="0" min="0" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="reg-km" value="0" min="0" step="1" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Onkosten (€)</label>
-                <input type="number" id="reg-onkosten" value="0" min="0" step="0.50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="reg-onkosten" value="0" min="0" step="0.50" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div class="sm:col-span-2 lg:col-span-4">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Opmerkingen / Factuurnummer</label>
-                <input type="text" id="reg-opm" placeholder="Bijv. Factuur 6385, parkeer, opdracht..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Opmerkingen</label>
+                <input type="text" id="reg-opm" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm" />
               </div>
-
               <div class="sm:col-span-2 flex items-end">
-                <button type="submit" id="reg-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+                <button type="submit" id="reg-submit-btn" class="w-full min-h-[44px] px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold transition">
                   Registratie opslaan
                 </button>
               </div>
             </form>
           </div>
 
-          <!-- Filters & Tabel -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div class="text-xs text-slate-600">
-                Weergave: <strong id="reg-filtered-count" class="text-slate-900">0</strong> regels • Totaal: <strong id="reg-filtered-hours" class="font-mono text-[#2563EB]">0:00</strong>
+                Weergave: <strong id="reg-filtered-count">0</strong> regels • Totaal: <strong id="reg-filtered-hours" class="font-mono text-[#2563EB]">0:00</strong>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <select id="reg-year-filter" onchange="renderRegistrationsTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
-                  <option value="all">Alle jaren</option>
-                  <option value="2026">2026</option>
-                  <option value="2027">2027</option>
-                </select>
-                <select id="reg-month-filter" onchange="renderRegistrationsTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
-                  <option value="all">Alle maanden</option>
-                  <option value="2026-01">Januari 2026</option>
-                  <option value="2026-02">Februari 2026</option>
-                  <option value="2026-03">Maart 2026</option>
-                  <option value="2026-04">April 2026</option>
-                  <option value="2026-05">Mei 2026</option>
-                  <option value="2026-06">Juni 2026</option>
-                  <option value="2026-07">Juli 2026</option>
-                  <option value="2026-08">Augustus 2026</option>
-                  <option value="2026-09">September 2026</option>
-                  <option value="2026-10">Oktober 2026</option>
-                  <option value="2026-11">November 2026</option>
-                  <option value="2026-12">December 2026</option>
-                  <option value="2027-01">Januari 2027</option>
-                </select>
-                <select id="reg-status-filter" onchange="renderRegistrationsTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+              <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <select id="reg-status-filter" onchange="renderRegistrationsTable()" class="min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs bg-white">
                   <option value="all">Alle statussen</option>
                   <option value="open">Niet gefactureerd</option>
                   <option value="invoiced">Gefactureerd</option>
                 </select>
-                <input type="text" id="reg-search" oninput="renderRegistrationsTable()" placeholder="Zoek klant, locatie, opm..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-48" />
+                <input type="text" id="reg-search" oninput="renderRegistrationsTable()" placeholder="Zoek..." class="flex-1 sm:w-48 min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
               </div>
             </div>
 
@@ -366,8 +306,6 @@
                     <th class="py-3 px-3">Klant</th>
                     <th class="py-3 px-3">Locatie</th>
                     <th class="py-3 px-3">Tijd</th>
-                    <th class="py-3 px-3 text-right">Werk</th>
-                    <th class="py-3 px-3 text-right">Reis</th>
                     <th class="py-3 px-3 text-right">Totaal</th>
                     <th class="py-3 px-3">Vervoer / KM / Kosten</th>
                     <th class="py-3 px-3">Opmerking</th>
@@ -381,172 +319,168 @@
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 3: FACTUURGENERATOR (PDF)                             -->
-        <!-- ========================================================= -->
-        <section id="tab-factuur" class="tab-section hidden">
+        <!-- TAB 3: FACTUURGENERATOR -->
+        <section id="tab-factuur" class="tab-section hidden space-y-4">
+          <!-- Mobiele wisselknop tussen formulier en A4-voorbeeld -->
+          <div class="grid grid-cols-2 gap-2 xl:hidden">
+            <button type="button" id="mobile-inv-form-btn" onclick="setMobileInvoiceView('form')" class="min-h-[44px] rounded-xl bg-[#2563EB] text-white text-sm font-semibold">
+              Instellingen
+            </button>
+            <button type="button" id="mobile-inv-preview-btn" onclick="setMobileInvoiceView('preview')" class="min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-semibold">
+              Voorbeeld A4
+            </button>
+          </div>
+
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            <!-- Formulierkolom -->
-            <div class="xl:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+            <div id="inv-form-col" class="xl:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5">
               <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div>
                   <h2 class="text-base font-bold text-slate-900">Factuur instellen</h2>
                   <p id="inv-json-status" class="text-xs text-slate-500">0 JSON-klanten</p>
                 </div>
-                <div class="flex gap-2">
-                  <label class="py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 cursor-pointer transition">
+                <div class="flex gap-2 w-full sm:w-auto">
+                  <label class="flex-1 sm:flex-initial min-h-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 cursor-pointer flex items-center justify-center">
                     JSON kiezen
                     <input type="file" accept=".json,application/json" onchange="importInvoiceClientsJSON(event)" class="hidden" />
                   </label>
-                  <button type="button" onclick="startNewInvoiceFromJSON()" class="py-1.5 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-[#2563EB] transition">
-                    + Nieuwe factuur
+                  <button type="button" onclick="startNewInvoice()" class="flex-1 sm:flex-initial min-h-[44px] px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-[#2563EB]">
+                    + Nieuw
                   </button>
                 </div>
               </div>
 
-              <!-- Eerdere factuur terugladen -->
               <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-slate-700">Eerdere factuur terugladen uit JSON / geschiedenis</label>
-                <select id="inv-history-select" onchange="loadSavedInvoiceFromJSON()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
-                  <option value="">-- Geen eerdere facturen in JSON geladen --</option>
+                <label class="block text-xs font-semibold text-slate-700">Eerdere factuur terugladen</label>
+                <select id="inv-history-select" onchange="loadSavedInvoiceFromJSON()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs bg-white">
+                  <option value="">-- Geen opgeslagen facturen --</option>
                 </select>
               </div>
 
-              <!-- 1. Factuur- & Bedrijfsgegevens -->
               <div class="space-y-3 pt-2 border-t border-slate-100">
-                <div class="text-xs font-bold uppercase tracking-wide text-slate-500">1. Factuur &amp; Bedrijf</div>
-                <div class="grid grid-cols-3 gap-3">
+                <div class="text-xs font-bold uppercase text-slate-500">1. Factuur &amp; Bedrijf</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Factuurnr.</label>
-                    <input type="text" id="inv-number" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <input type="text" id="inv-number" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Factuurdatum</label>
-                    <input type="date" id="inv-date" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Datum</label>
+                    <input type="date" id="inv-date" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Betaaltermijn</label>
-                    <input type="text" id="inv-due-label" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Termijn</label>
+                    <input type="text" id="inv-due-label" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">BTW (%)</label>
-                    <select id="inv-vat-rate" onchange="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm bg-white">
+                    <select id="inv-vat-rate" onchange="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm bg-white">
                       <option value="21">21%</option>
                       <option value="9">9%</option>
                       <option value="0">0%</option>
                     </select>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Standaard tarief (€)</label>
-                    <input type="number" id="inv-default-rate" step="0.50" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tarief (€)</label>
+                    <input type="number" id="inv-default-rate" step="0.50" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bedrijfsnaam</label>
-                    <input type="text" id="inv-company-name" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-company-name" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Adres</label>
-                    <input type="text" id="inv-company-address" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-company-address" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">KvK</label>
-                    <input type="text" id="inv-company-kvk" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-company-kvk" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">BTW-nummer</label>
-                    <input type="text" id="inv-company-btw" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-company-btw" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">IBAN</label>
-                    <input type="text" id="inv-company-iban" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-company-iban" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                 </div>
               </div>
 
-              <!-- 2. Klantgegevens -->
               <div class="space-y-3 pt-2 border-t border-slate-100">
-                <div class="text-xs font-bold uppercase tracking-wide text-slate-500">2. Opdrachtgever</div>
-                <select id="inv-klant-select" onchange="onInvoiceClientChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
-                  <option value="">-- Laad eerst je klanten-JSON of vul handmatig in --</option>
+                <div class="text-xs font-bold uppercase text-slate-500">2. Opdrachtgever</div>
+                <select id="inv-klant-select" onchange="onInvoiceClientChange()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs bg-white">
+                  <option value="">-- Kies klant of vul handmatig in --</option>
                 </select>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Klantnaam</label>
-                    <input type="text" id="inv-client-name" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-client-name" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">T.a.v. / Contactpersoon</label>
-                    <input type="text" id="inv-client-contact" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">T.a.v.</label>
+                    <input type="text" id="inv-client-contact" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Adres opdrachtgever</label>
-                    <input type="text" id="inv-client-address" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <input type="text" id="inv-client-address" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Referentie / Projectnummer</label>
-                    <input type="text" id="inv-reference" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Referentie</label>
+                    <input type="text" id="inv-reference" oninput="renderInvoicePreview()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-xs" />
                   </div>
                 </div>
-
-                <button type="button" onclick="loadUnbilledItemsForClient()" class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-                  Laad ongefactureerde uren &amp; onkosten voor klant
+                <button type="button" onclick="loadUnbilledItemsForClient()" class="w-full min-h-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+                  Laad ongefactureerde uren &amp; onkosten
                 </button>
               </div>
 
-              <!-- 3. Factuurregels -->
               <div class="space-y-3 pt-2 border-t border-slate-100">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold uppercase tracking-wide text-slate-500">3. Factuurregels</span>
-                  <button type="button" onclick="addInvoiceLine()" class="py-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition">
-                    + Regel toevoegen
+                  <span class="text-xs font-bold uppercase text-slate-500">3. Factuurregels</span>
+                  <button type="button" onclick="addInvoiceLine()" class="min-h-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800">
+                    + Regel
                   </button>
                 </div>
-
                 <div id="inv-lines-container" class="space-y-2"></div>
-
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Aanvullende notitie / tekstregel</label>
-                  <textarea id="inv-footer-note" rows="2" oninput="renderInvoicePreview()" placeholder="Optionele toelichting onderaan factuur..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs"></textarea>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Notitie onderaan factuur</label>
+                  <textarea id="inv-footer-note" rows="2" oninput="renderInvoicePreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-xs"></textarea>
                 </div>
               </div>
 
-              <!-- Actieknoppen -->
               <div class="pt-3 border-t border-slate-100 flex flex-col gap-2.5">
-                <button type="button" onclick="saveInvoiceToHistory()" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                <button type="button" onclick="saveInvoiceToHistory()" class="w-full min-h-[44px] px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-semibold transition">
                   Factuur opslaan in geschiedenis
                 </button>
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                  <button type="button" onclick="markInvoiceItemsBilled()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition">
-                    Markeer uren gefactureerd
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="button" onclick="markInvoiceItemsBilled()" class="min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition">
+                    Markeer gefactureerd
                   </button>
-                  <button type="button" onclick="window.print()" class="flex-1 py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Print / Opslaan als PDF</span>
+                  <button type="button" onclick="printInvoiceOnly()" class="min-h-[44px] px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                    <span>Print / Exporteer A4</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- A4 Voorbeeld -->
-            <div class="xl:col-span-7 flex justify-center">
-              <div id="invoice-a4" class="w-full max-w-[210mm] min-h-[274mm] bg-white border border-slate-200 rounded-2xl shadow-sm p-8 sm:p-10 flex flex-col justify-between text-xs text-slate-800">
+            <div id="inv-preview-col" class="hidden xl:flex xl:col-span-7 justify-center">
+              <div id="invoice-a4" class="w-full max-w-[210mm] min-h-[274mm] bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-10 flex flex-col justify-between text-xs text-slate-800">
                 <div class="space-y-8">
                   <div class="flex items-start justify-between gap-6 border-b border-slate-200 pb-6">
                     <div>
-                      <div id="prev-company-name" class="text-2xl font-black tracking-tight text-slate-900">CHEV-A</div>
+                      <div id="prev-company-name" class="text-2xl font-black text-slate-900">CHEV-A</div>
                       <div class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold mt-1">Factuur</div>
                     </div>
                     <div class="text-right space-y-1 text-xs">
-                      <div><span class="text-slate-500">Factuurnummer:</span> <strong id="prev-inv-number" class="font-mono text-slate-900">-</strong></div>
-                      <div><span class="text-slate-500">Factuurdatum:</span> <strong id="prev-inv-date" class="text-slate-900">-</strong></div>
-                      <div><span class="text-slate-500">Betaaltermijn:</span> <strong id="prev-inv-due" class="text-slate-900">30 dagen</strong></div>
+                      <div><span class="text-slate-500">Factuurnummer:</span> <strong id="prev-inv-number" class="font-mono">-</strong></div>
+                      <div><span class="text-slate-500">Factuurdatum:</span> <strong id="prev-inv-date">-</strong></div>
+                      <div><span class="text-slate-500">Betaaltermijn:</span> <strong id="prev-inv-due">30 dagen</strong></div>
                     </div>
                   </div>
 
@@ -557,26 +491,24 @@
                       <div id="prev-client-address" class="text-slate-600 whitespace-pre-line"></div>
                       <div id="prev-client-contact-line" class="hidden text-slate-600">T.a.v. <span id="prev-client-contact"></span></div>
                     </div>
-                    <div class="sm:text-right space-y-1">
+                    <div class="sm:text-right">
                       <div id="prev-reference-line" class="hidden text-slate-700">
                         <span class="text-slate-500">Referentie:</span> <strong id="prev-reference"></strong>
                       </div>
                     </div>
                   </div>
 
-                  <div>
-                    <table class="w-full text-xs border-collapse">
-                      <thead>
-                        <tr class="border-b-2 border-slate-800 text-slate-700">
-                          <th class="py-2 px-2.5 text-left font-bold">Omschrijving</th>
-                          <th class="py-2 px-2 text-right font-bold w-20">Aantal</th>
-                          <th class="py-2 px-2 text-right font-bold w-28">Prijs</th>
-                          <th class="py-2 px-2.5 text-right font-bold w-28">Bedrag</th>
-                        </tr>
-                      </thead>
-                      <tbody id="prev-lines-body" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                  </div>
+                  <table class="w-full text-xs border-collapse">
+                    <thead>
+                      <tr class="border-b-2 border-slate-800 text-slate-700">
+                        <th class="py-2 px-2.5 text-left font-bold">Omschrijving</th>
+                        <th class="py-2 px-2 text-right font-bold w-20">Aantal</th>
+                        <th class="py-2 px-2 text-right font-bold w-28">Prijs</th>
+                        <th class="py-2 px-2.5 text-right font-bold w-28">Bedrag</th>
+                      </tr>
+                    </thead>
+                    <tbody id="prev-lines-body" class="divide-y divide-slate-100"></tbody>
+                  </table>
 
                   <div id="prev-footer-note" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-600 whitespace-pre-line"></div>
 
@@ -608,106 +540,71 @@
                     <div>BTW: <span id="prev-company-btw">-</span></div>
                     <div>IBAN: <span id="prev-company-iban">-</span></div>
                   </div>
-                  <div class="w-full pt-1 text-[10px] text-slate-400">Pagina 1 van 1</div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 4: EIGEN PROJECTEN                                    -->
-        <!-- ========================================================= -->
+        <!-- TAB 4: EIGEN PROJECTEN -->
         <section id="tab-projecten" class="tab-section hidden space-y-6">
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 id="proj-form-title" class="text-base font-bold text-slate-900">Eigen Project Toevoegen of Aanpassen</h2>
-              <button type="button" id="proj-cancel-edit-btn" onclick="resetProjectForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800">
-                Annuleren
-              </button>
-            </div>
-
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
             <form id="proj-form" onsubmit="saveProject(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-              <input type="hidden" id="proj-edit-id" value="" />
-
               <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Projectnaam *</label>
-                <input type="text" id="proj-naam" required placeholder="Bijv. Woningbouwers.NL, USW Mobility..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="proj-naam" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
-                <select id="proj-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]">
+                <select id="proj-status" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm bg-white">
                   <option value="Actief">Actief</option>
-                  <option value="In voorbereiding">In voorbereiding</option>
                   <option value="Afgerond">Afgerond</option>
-                  <option value="Gepauzeerd">Gepauzeerd</option>
                 </select>
               </div>
-
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Manuren</label>
-                <input type="number" id="proj-uren" value="0" min="0" step="0.25" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="proj-uren" value="0" min="0" step="0.25" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
-
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Omzet excl. btw (€)</label>
-                <input type="number" id="proj-omzet" value="0" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Omzet (€)</label>
+                <input type="number" id="proj-omzet" value="0" min="0" step="0.01" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
-
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Kosten excl. btw (€)</label>
-                <input type="number" id="proj-kosten" value="0" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Kosten (€)</label>
+                <input type="number" id="proj-kosten" value="0" min="0" step="0.01" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
-
               <div class="sm:col-span-2 lg:col-span-4">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Notities / Specificatie</label>
-                <input type="text" id="proj-notities" placeholder="Korte toelichting, mijlpalen of inkoop..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Notities</label>
+                <input type="text" id="proj-notities" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
-
-              <div class="sm:col-span-2 lg:col-span-2 flex items-end justify-end">
-                <button type="submit" id="proj-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+              <div class="sm:col-span-2 flex items-end">
+                <button type="submit" class="w-full min-h-[44px] px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-semibold">
                   Project opslaan
                 </button>
               </div>
             </form>
           </div>
-
           <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 5: KLANTEN & TARIEVEN                               -->
-        <!-- ========================================================= -->
+        <!-- TAB 5: KLANTEN & TARIEVEN -->
         <section id="tab-klanten" class="tab-section hidden space-y-6">
-          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
-            <span>Tarieven en afspraken uit je Google Sheet. Laad op tab 3 je JSON-backup om klanten en eerdere facturen direct te gebruiken.</span>
-            <button type="button" onclick="switchTab('factuur')" class="px-3 py-1.5 rounded-lg bg-white border border-blue-200 font-semibold text-[#2563EB] hover:bg-blue-50 transition">
-              Naar Factuurgenerator →
-            </button>
-          </div>
-
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <h2 class="text-base font-bold text-slate-900 mb-4">Nieuwe Relatie / Tarief Toevoegen</h2>
-            <form id="client-form" onsubmit="addClient(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+            <form id="client-form" onsubmit="addClient(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div class="lg:col-span-2">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Klantnaam *</label>
-                <input type="text" id="client-naam" required placeholder="Bijv. S&amp;H, Avex, Q ACS, WB.nl..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="text" id="client-naam" required class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tarief (€)</label>
-                <input type="number" id="client-tarief" value="45" min="0" step="0.50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <input type="number" id="client-tarief" value="45" min="0" step="0.50" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Type / KM-vergoeding</label>
-                <input type="text" id="client-km" placeholder="Bijv. p.d. • € 0,50/km" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Notitie / Afspraak</label>
-                <input type="text" id="client-notitie" placeholder="Bijv. max 10 uur" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">KM / Type</label>
+                <input type="text" id="client-km" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
               </div>
               <div class="flex items-end">
-                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+                <button type="submit" class="w-full min-h-[44px] px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-sm font-semibold">
                   + Toevoegen
                 </button>
               </div>
@@ -715,23 +612,15 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="text-base font-bold text-slate-900">Klanten &amp; Tarievenoverzicht (Google Sheet)</h3>
-                <p class="text-xs text-slate-500">Uurtarieven, dagprijzen, kilometervergoedingen en contractafspraken</p>
-              </div>
-              <input type="text" id="client-search" oninput="renderClientsTable()" placeholder="Zoek klant, tarief of afspraak..." class="w-full sm:w-64 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]" />
-            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
                   <tr>
-                    <th class="py-3 px-4">Klantnaam</th>
+                    <th class="py-3 px-4">Klant</th>
                     <th class="py-3 px-3 text-right">Uren</th>
                     <th class="py-3 px-3 text-right">KM</th>
                     <th class="py-3 px-3 text-right">Tarief (€)</th>
-                    <th class="py-3 px-3">Type &amp; KM-vergoeding</th>
-                    <th class="py-3 px-3">Notitie / Afspraak</th>
+                    <th class="py-3 px-3">Info</th>
                     <th class="py-3 px-4 text-right">Actie</th>
                   </tr>
                 </thead>
@@ -741,80 +630,61 @@
           </div>
         </section>
 
-        <!-- ========================================================= -->
-        <!-- TAB 6: BTW & BELASTING (ALLE VERSTUURDE FACTUREN)         -->
-        <!-- ========================================================= -->
+        <!-- TAB 6: BTW & BELASTING -->
         <section id="tab-belasting" class="tab-section hidden space-y-6">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Aftrekposten, KM-vergoeding &amp; BTW-instellingen</h2>
-                <p class="text-xs text-slate-500">Gebaseerd op de bedragen van alle verstuurde facturen in je JSON-backup of geschiedenis.</p>
-              </div>
-
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">KM-vergoeding (€ / km)</label>
-                  <input type="number" id="tax-km-rate" value="0.25" step="0.01" min="0" oninput="renderTaxTab()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <input type="number" id="tax-km-rate" value="0.25" step="0.01" min="0" oninput="renderTaxTab()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Standaard BTW-tarief (%)</label>
-                  <select id="tax-vat-rate" onchange="renderTaxTab()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">BTW-tarief (%)</label>
+                  <select id="tax-vat-rate" onchange="renderTaxTab()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm bg-white">
                     <option value="21" selected>21%</option>
                     <option value="9">9%</option>
                     <option value="0">0%</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Overige zakelijke kosten (€)</label>
-                  <input type="number" id="tax-extra-costs" value="0" step="10" min="0" oninput="renderTaxTab()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Overige kosten (€)</label>
+                  <input type="number" id="tax-extra-costs" value="0" step="10" min="0" oninput="renderTaxTab()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Geschatte IB-reserve (%)</label>
-                  <input type="number" id="tax-ib-rate" value="30" step="1" min="0" max="60" oninput="renderTaxTab()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">IB-reserve (%)</label>
+                  <input type="number" id="tax-ib-rate" value="30" step="1" min="0" max="60" oninput="renderTaxTab()" class="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-base sm:text-sm" />
                 </div>
-              </div>
-
-              <div class="pt-2 border-t border-slate-100 space-y-2 text-xs">
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" id="tax-zelfstandigenaftrek" checked onchange="renderTaxTab()" class="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]" />
-                  <span>Meenemen: <strong>Zelfstandigenaftrek</strong> (alleen van toepassing bij ≥ 1.225 uur)</span>
-                </label>
-                <label class="flex items-center gap-2.5 cursor-pointer">
-                  <input type="checkbox" id="tax-mkb-winstvrijstelling" checked onchange="renderTaxTab()" class="rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]" />
-                  <span>Meenemen: <strong>MKB-winstvrijstelling</strong> (indicatief op fiscale winst)</span>
-                </label>
               </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <h2 class="text-base font-bold text-slate-900">BTW &amp; Belasting Samenvatting (Verstuurde Facturen)</h2>
-              <p id="tax-invoice-count-label" class="text-xs text-slate-500">0 verstuurde facturen meegenomen</p>
-
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Samenvatting Facturen &amp; Belasting</h2>
+              <p id="tax-invoice-count-label" class="text-xs text-slate-500">0 facturen</p>
               <div class="divide-y divide-slate-100 text-xs pt-2">
                 <div class="py-2.5 flex justify-between">
-                  <span class="text-slate-600">Totale omzet verstuurde facturen (excl. btw)</span>
-                  <span id="tax-sum-omzet" class="font-bold text-slate-900">€ 0,00</span>
+                  <span>Omzet facturen (excl. btw)</span>
+                  <strong id="tax-sum-omzet">€ 0,00</strong>
                 </div>
                 <div class="py-2.5 flex justify-between">
-                  <span class="text-slate-600">Geregistreerde onkosten + overige kosten</span>
-                  <span id="tax-sum-kosten" class="font-semibold text-slate-800">€ 0,00</span>
+                  <span>Kosten</span>
+                  <strong id="tax-sum-kosten">€ 0,00</strong>
                 </div>
                 <div class="py-2.5 flex justify-between">
-                  <span class="text-slate-600">Kilometeraftrek (<span id="tax-km-total">0</span> km)</span>
-                  <span id="tax-sum-km" class="font-semibold text-[#059669]">€ 0,00</span>
+                  <span>Kilometeraftrek (<span id="tax-km-total">0</span> km)</span>
+                  <strong id="tax-sum-km" class="text-[#059669]">€ 0,00</strong>
                 </div>
                 <div class="py-2.5 flex justify-between">
-                  <span class="text-slate-600">Indicatieve winst (factuuromzet minus kosten &amp; km)</span>
-                  <span id="tax-sum-winst" class="font-bold text-slate-900">€ 0,00</span>
+                  <span>Indicatieve winst</span>
+                  <strong id="tax-sum-winst">€ 0,00</strong>
                 </div>
                 <div class="py-2.5 flex justify-between">
-                  <span class="text-slate-600">Totaal BTW verstuurde facturen</span>
-                  <span id="tax-sum-btw" class="font-semibold text-[#2563EB]">€ 0,00</span>
+                  <span>Totaal BTW facturen</span>
+                  <strong id="tax-sum-btw" class="text-[#2563EB]">€ 0,00</strong>
                 </div>
                 <div class="py-3 flex justify-between text-sm bg-slate-50 px-3 rounded-xl mt-2">
-                  <span class="font-bold text-slate-900">Aanbevolen belasting- &amp; IB-reserve</span>
-                  <span id="tax-sum-reserve" class="font-extrabold text-[#2563EB]">€ 0,00</span>
+                  <span class="font-bold">Aanbevolen reserve</span>
+                  <strong id="tax-sum-reserve" class="text-[#2563EB]">€ 0,00</strong>
                 </div>
               </div>
             </div>
@@ -824,196 +694,35 @@
     </main>
   </div>
 
-  <!-- Modals -->
-  <div id="new-year-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">2026 Archiveren &amp; 2027 Starten</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Eerst wordt automatisch een JSON-archiefbestand van 2026 gedownload. Daarna worden urenregistraties en eigen projecten leeggemaakt voor 2027 (factuurgeschiedenis blijft bewaard).
-      </p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeNewYearModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Annuleren</button>
-        <button type="button" onclick="confirmStart2027()" class="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-xs font-semibold text-white">Archiveren &amp; Start 2027</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-slate-200 shadow-xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">Standaarddata 2026 Herstellen?</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Alle huidige lokale wijzigingen worden overschreven met de standaard Google Sheet-data van 2026.
-      </p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Annuleren</button>
-        <button type="button" onclick="confirmReset2026()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white">Ja, herstel 2026</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = 'chev_a_admin_2026_2027_v11';
-    const MONTHS_NL = [
-      'Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni',
-      'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'
-    ];
+    const STORAGE_KEY = 'chev_a_admin_compact_v1';
+    const MONTHS_NL = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
 
-    const DEFAULT_DATA = {
-      registrations: [
-        { id: 'gs-jan-07', datum: '2026-01-07', klant: 'bellen met WoningbouwersNL', locatie: 'zaak', van: '16:00', tot: '17:30', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
-        { id: 'gs-jan-09', datum: '2026-01-09', klant: 'offerte opmaak WbNL 30 jan', locatie: 'zaak', van: '15:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
-        { id: 'gs-jan-11', datum: '2026-01-11', klant: 'offerte opmaak WbNL', locatie: 'zaak', van: '13:30', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
-        { id: 'gs-jan-14', datum: '2026-01-14', klant: 'offerte opmaak WbNL', locatie: 'zaak', van: '16:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
-        { id: 'gs-jan-25', datum: '2026-01-25', klant: 'logistiek', locatie: 'zaak', van: '13:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jan-27', datum: '2026-01-27', klant: 'den haag', locatie: 'lunch', van: '10:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Klaas Taselaar SIXT', billed: false },
-        { id: 'gs-jan-28', datum: '2026-01-28', klant: 'logistiek', locatie: 'zaak', van: '10:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jan-29', datum: '2026-01-29', klant: 'INDIVIDEO BV', locatie: 'Rotterdam IFFR', van: '14:30', tot: '23:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt huur 177km (Factuur 6375)', billed: true },
-        { id: 'gs-jan-30', datum: '2026-01-30', klant: 'WoningBouwersNL', locatie: 'oude magazijn (locatiebezoek)', van: '13:00', tot: '17:15', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: '120km sixt share', billed: false },
-        { id: 'gs-jan-31', datum: '2026-01-31', klant: 'logistiek', locatie: 'zaak', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-feb-01', datum: '2026-02-01', klant: 'INDIVIDEO BV', locatie: 'De Doelen', van: '17:30', tot: '21:30', pauze: 0, reis: 180, vervoer: 'OV', km: 0, onkosten: 42, opm: 'OV 42 euro (Factuur 6375)', billed: true },
-        { id: 'gs-feb-02', datum: '2026-02-02', klant: 'INDIVIDEO BV', locatie: 'WORM Rotterdam', van: '15:45', tot: '23:00', pauze: 0, reis: 180, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Sixt 180km (Factuur 6375)', billed: true },
-        { id: 'gs-feb-03', datum: '2026-02-03', klant: 'reis apparatuur en bus', locatie: 'Bleiswijk / Amersfoort', van: '11:30', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Sixt bus hotel', billed: false },
-        { id: 'gs-feb-04', datum: '2026-02-04', klant: 'WoningBouwersNL', locatie: 'Het Oude Magazijn Amersfoort', van: '08:00', tot: '23:30', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6376', billed: true },
-        { id: 'gs-feb-05a', datum: '2026-02-05', klant: 'keuringsarts C', locatie: 'IJburg', van: '09:30', tot: '10:00', pauze: 0, reis: 0, vervoer: 'Eigen auto', km: 0, onkosten: 0, opm: 'parkeer', billed: false },
-        { id: 'gs-feb-05b', datum: '2026-02-05', klant: 'sixt retour', locatie: 'Amsterdam', van: '10:30', tot: '11:30', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'parkeer', billed: false },
-        { id: 'gs-feb-06', datum: '2026-02-06', klant: 'audio NB', locatie: 'zaak', van: '12:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'nabewerking', billed: false },
-        { id: 'gs-feb-08', datum: '2026-02-08', klant: 'boekhouden', locatie: 'zaak', van: '11:00', tot: '22:30', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'factuur app maken', billed: false },
-        { id: 'gs-feb-17', datum: '2026-02-17', klant: 'boekhouden', locatie: 'zaak', van: '12:30', tot: '16:30', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-apr-22', datum: '2026-04-22', klant: 'Administratie / voorbereiding', locatie: '', van: '14:00', tot: '17:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-may-15', datum: '2026-05-15', klant: 'Werkzaamheden mei', locatie: '', van: '10:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'Maandtotaal 6:00', billed: false },
-        { id: 'gs-jun-02', datum: '2026-06-02', klant: 'reis Sofia naar Amsterdam', locatie: 'Sofia - Amsterdam', van: '09:00', tot: '09:00', pauze: 0, reis: 480, vervoer: 'OV', km: 0, onkosten: 0, opm: '8:00 reistijd Sofia -> Amsterdam', billed: false },
-        { id: 'gs-jun-09', datum: '2026-06-09', klant: 'WoningBouwersNL', locatie: 'Metaalkathedraal Utrecht', van: '15:30', tot: '17:00', pauze: 0, reis: 120, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'lokatiebezoek • huur Sixt share 1 dag', billed: false },
-        { id: 'gs-jun-14', datum: '2026-06-14', klant: 'logistiek tbv 26 juni', locatie: 'zaak', van: '14:00', tot: '21:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jun-17', datum: '2026-06-17', klant: 'Seeing and Hearing bv', locatie: 'B. Amsterdam', van: '08:00', tot: '18:00', pauze: 0, reis: 90, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6377', billed: true },
-        { id: 'gs-jun-18', datum: '2026-06-18', klant: 'Seeing and Hearing bv', locatie: 'B. Amsterdam', van: '08:00', tot: '18:30', pauze: 0, reis: 90, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6377', billed: true },
-        { id: 'gs-jun-19', datum: '2026-06-19', klant: 'Seeing and Hearing bv', locatie: 'B. Amsterdam', van: '12:30', tot: '22:30', pauze: 0, reis: 120, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6377', billed: true },
-        { id: 'gs-jun-21', datum: '2026-06-21', klant: 'boekhouding', locatie: 'zaak', van: '12:00', tot: '14:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jun-22', datum: '2026-06-22', klant: 'boekhouding', locatie: 'zaak', van: '13:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jun-23', datum: '2026-06-23', klant: 'inkoop en instalatie ipad pro', locatie: 'zaak', van: '14:00', tot: '21:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'ook bekabeling en tag', billed: false },
-        { id: 'gs-jun-24', datum: '2026-06-24', klant: 'Seeing and Hearing bv', locatie: 'B. Amsterdam', van: '10:00', tot: '18:30', pauze: 0, reis: 120, vervoer: 'OV', km: 0, onkosten: 0, opm: '2406 (Factuur 6379)', billed: true },
-        { id: 'gs-jun-25', datum: '2026-06-25', klant: 'WoningBouwersNL', locatie: 'Metaalkathedraal Utrecht', van: '12:00', tot: '22:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'opbouw • Factuur 6378', billed: true },
-        { id: 'gs-jun-26', datum: '2026-06-26', klant: 'WoningBouwersNL', locatie: 'Metaalkathedraal Utrecht', van: '08:00', tot: '00:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Zomerfestival • Factuur 6378', billed: true },
-        { id: 'gs-jun-27', datum: '2026-06-27', klant: 'Seeing and Hearing bv', locatie: 'Rotterdam', van: '14:00', tot: '02:00', pauze: 0, reis: 180, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: '2706 Kapo Verdie Fest • Factuur 6379', billed: true },
-        { id: 'gs-jun-28', datum: '2026-06-28', klant: 'boekhouding', locatie: 'zaak', van: '15:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jul-01', datum: '2026-07-01', klant: 'boekhouden', locatie: 'zaak', van: '13:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-jul-02', datum: '2026-07-02', klant: 'Seeing and Hearing bv', locatie: 'Amsterdam', van: '08:00', tot: '15:00', pauze: 0, reis: 120, vervoer: 'Geen', km: 0, onkosten: 0, opm: '0207 • Factuur 6379', billed: true },
-        { id: 'gs-sep-22', datum: '2026-09-22', klant: 'logistiek', locatie: 'zaak', van: '14:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-sep-23', datum: '2026-09-23', klant: 'Stichting Utrecht Science Park', locatie: 'USP', van: '10:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'opbouw USW 26 • sixt 2 dagen 100 km', billed: false },
-        { id: 'gs-sep-24', datum: '2026-09-24', klant: 'Stichting Utrecht Science Park', locatie: 'Accelerator USP', van: '08:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6382', billed: true },
-        { id: 'gs-sep-25', datum: '2026-09-25', klant: 'Stichting Utrecht Science Park', locatie: 'Accelerator USP', van: '09:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'opening event • Factuur 6382', billed: true },
-        { id: 'gs-sep-26', datum: '2026-09-26', klant: 'iquip B.V.', locatie: 'ss Rotterdam', van: '06:30', tot: '14:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: '180 km sixt • Factuur 6380', billed: true },
-        { id: 'gs-okt-01', datum: '2026-10-01', klant: 'Universiteit Utrecht', locatie: 'Accelerator USP', van: '11:30', tot: '21:00', pauze: 0, reis: 0, vervoer: 'Eigen auto', km: 110, onkosten: 0, opm: 'Factuur 6381', billed: true },
-        { id: 'gs-okt-05', datum: '2026-10-05', klant: 'DEJONG BV', locatie: 'RAI Amsterdam', van: '12:00', tot: '17:00', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6383', billed: true },
-        { id: 'gs-okt-06', datum: '2026-10-06', klant: 'DEJONG BV', locatie: 'RAI Amsterdam', van: '07:00', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6383', billed: true },
-        { id: 'gs-okt-07', datum: '2026-10-07', klant: 'DEJONG BV', locatie: 'RAI Amsterdam', van: '07:00', tot: '14:00', pauze: 0, reis: 60, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6383', billed: true },
-        { id: 'gs-okt-08', datum: '2026-10-08', klant: 'DEJONG BV', locatie: 'RAI Amsterdam', van: '07:00', tot: '19:00', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6383', billed: true },
-        { id: 'gs-okt-09', datum: '2026-10-09', klant: 'boekhouden', locatie: 'zaak', van: '12:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-okt-15', datum: '2026-10-15', klant: 'boekhouden', locatie: 'zaak', van: '16:00', tot: '19:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-okt-21', datum: '2026-10-21', klant: 'AV-Support', locatie: 'Okura Hotel Amsterdam', van: '06:30', tot: '17:00', pauze: 0, reis: 60, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Factuur 6384', billed: true },
-        { id: 'gs-okt-28', datum: '2026-10-28', klant: 'AV-Support', locatie: 'WTC Amsterdam', van: '07:30', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Factuur 6385', billed: true },
-        { id: 'gs-nov-02', datum: '2026-11-02', klant: 'logistics', locatie: 'zaak', van: '14:00', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-03', datum: '2026-11-03', klant: 'S&H', locatie: 'Ams', van: '11:00', tot: '17:00', pauze: 0, reis: 90, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt en OV', billed: false },
-        { id: 'gs-nov-05', datum: '2026-11-05', klant: 'AV support', locatie: 'Jaarbeurs', van: '18:00', tot: '21:00', pauze: 0, reis: 120, vervoer: 'OV', km: 0, onkosten: 0, opm: 'Trein OV', billed: false },
-        { id: 'gs-nov-08', datum: '2026-11-08', klant: 's&h', locatie: 'miziekgebouw', van: '10:00', tot: '14:00', pauze: 0, reis: 60, vervoer: 'Fiets', km: 0, onkosten: 0, opm: 'fiets', billed: false },
-        { id: 'gs-nov-10', datum: '2026-11-10', klant: 'boekhouden', locatie: 'zaak', van: '11:00', tot: '14:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-12', datum: '2026-11-12', klant: 'Avex', locatie: 'Breukelen Nyenrode', van: '11:00', tot: '19:00', pauze: 0, reis: 225, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV trein + sixt sleutel auto in te leveren', billed: false },
-        { id: 'gs-nov-13', datum: '2026-11-13', klant: 'Av support shell', locatie: 'shell ams', van: '08:30', tot: '15:30', pauze: 0, reis: 60, vervoer: 'Fiets', km: 0, onkosten: 0, opm: 'fiets', billed: false },
-        { id: 'gs-nov-15', datum: '2026-11-15', klant: 'indyvideo', locatie: 'ITA', van: '08:00', tot: '12:00', pauze: 0, reis: 60, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: true },
-        { id: 'gs-nov-16', datum: '2026-11-16', klant: 'indyvideo', locatie: 'ITA', van: '08:30', tot: '17:30', pauze: 0, reis: 60, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: true },
-        { id: 'gs-nov-17', datum: '2026-11-17', klant: 'Q ACS', locatie: 'RAI', van: '13:00', tot: '21:00', pauze: 0, reis: 90, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: false },
-        { id: 'gs-nov-18', datum: '2026-11-18', klant: 'Q ACS', locatie: 'RAI', van: '15:00', tot: '23:00', pauze: 0, reis: 0, vervoer: 'OV', km: 0, onkosten: 0, opm: 'OV', billed: false },
-        { id: 'gs-nov-19', datum: '2026-11-19', klant: 'boekhouden', locatie: 'zaak', van: '07:00', tot: '12:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-20', datum: '2026-11-20', klant: 'logistiek mfn', locatie: 'zaak', van: '10:00', tot: '15:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-22', datum: '2026-11-22', klant: '', locatie: 'Fokker Terminal', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'sixt share 130 km', billed: false },
-        { id: 'gs-nov-24', datum: '2026-11-24', klant: 'logistiek', locatie: 'zaak', van: '09:00', tot: '20:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-25', datum: '2026-11-25', klant: 'WB.nl', locatie: 'BoRent Mwee FortVoordorp', van: '06:00', tot: '23:45', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'huurbus Bo Rent, parkeer 260 km', billed: false },
-        { id: 'gs-nov-26', datum: '2026-11-26', klant: 'MfN Nesta', locatie: 'Spant', van: '09:00', tot: '22:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: 'Borent parkeer, diner Boone adviece', billed: false },
-        { id: 'gs-nov-27', datum: '2026-11-27', klant: 'mfN Nesta', locatie: 'Spant', van: '07:00', tot: '00:50', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Borent retour -SIxt gebruikt erbij diner Klaas Tasselaar 180 km', billed: false },
-        { id: 'gs-nov-29', datum: '2026-11-29', klant: 'Boekhouding', locatie: 'zaak', van: '12:30', tot: '16:00', pauze: 0, reis: 0, vervoer: 'Geen', km: 0, onkosten: 0, opm: '', billed: false },
-        { id: 'gs-nov-30', datum: '2026-11-30', klant: 'AVEQ', locatie: 'Fokker Terminal', van: '13:00', tot: '18:00', pauze: 0, reis: 0, vervoer: 'Sixt / Huurauto', km: 0, onkosten: 0, opm: 'Sixt share 130km', billed: false }
-      ],
-
-      projects: [
-        { id: 'gs-proj-1', naam: 'Woningbouwers.NL — Oude Magazijn Amersfoort (4 feb)', status: 'Afgerond', uren: 21.5, omzet: 4935.00, kosten: 0, notities: 'Verkoop € 3.055 + € 4.935 • Uurprijs € 229,13' },
-        { id: 'gs-proj-2', naam: 'Woningbouwers.NL — Metaalkathedraal Utrecht (juni)', status: 'Afgerond', uren: 27, omzet: 4137.51, kosten: 0, notities: 'Factuur € 11.175 • Uurprijs € 458,30' },
-        { id: 'gs-proj-3', naam: 'Project 3 (2026)', status: 'Afgerond', uren: 50, omzet: 11094.00, kosten: 0, notities: 'Verkoop € 11.040 / Factuur € 18.850 • Uurprijs € 221,10' },
-        { id: 'gs-proj-4', naam: 'USW Mobility & Event (USP)', status: 'Afgerond', uren: 18.5, omzet: 2202.00, kosten: 0, notities: 'Factuur € 2.760 / € 4.500 • Vervoer € 600 • Uurprijs € 120,00' },
-        { id: 'gs-proj-5', naam: 'Project 5 (2026)', status: 'Afgerond', uren: 35, omzet: 2111.25, kosten: 0, notities: 'Verkoop € 1.625 / € 3.350 • Vervoer € 445 • Uurprijs € 60,32' },
-        { id: 'gs-proj-6', naam: 'Project 6 (2026)', status: 'Afgerond', uren: 25, omzet: 2168.00, kosten: 0, notities: 'Aanvullend project 2026 (totaal projecten: 177 manuren)' }
-      ],
-
-      clients: [
-        { id: 'cl-gs-01', naam: 'AV-Support', tarief: 420, kmInfo: 'p.d. (450 >10u) • € 0,50/km', notitie: '420 p.d., 450 boven 10 uur, € 0,50/km' },
-        { id: 'cl-gs-02', naam: 'Kinly', tarief: 450, kmInfo: 'dagtarief', notitie: '450 p.d.' },
-        { id: 'cl-gs-03', naam: 'Ruad', tarief: 450, kmInfo: 'dagtarief', notitie: '450 p.d.' },
-        { id: 'cl-gs-04', naam: 'ACS', tarief: 420, kmInfo: 'dagtarief', notitie: '420 p.d.' },
-        { id: 'cl-gs-05', naam: 'Bourgonje', tarief: 450, kmInfo: 'dagtarief', notitie: '450 p.d.' },
-        { id: 'cl-gs-06', naam: 'Heuvelman SHELL', tarief: 350, kmInfo: 'vast bedrag excl. reiskosten', notitie: 'Vast bedrag € 350,- excl. reiskosten' },
-        { id: 'cl-gs-07', naam: 'Heuvelman', tarief: 450, kmInfo: 'dagtarief • € 0,50/km', notitie: '€ 450 p.d. per 1 nov 23, € 0,50/km, max 10 uur' },
-        { id: 'cl-gs-08', naam: 'IFS', tarief: 27, kmInfo: '27 / 30 p.u. • € 0,40/km (IVS)', notitie: '27 / 30, IVS € 0,40/km' },
-        { id: 'cl-gs-09', naam: 'Freepeople', tarief: 26.5, kmInfo: '26,5 p.u. • IVS/vertaal 27,5 • € 0,35/km', notitie: '26,5 p.u., IVS en vertaal 27,5 p.u., € 0,35/km' },
-        { id: 'cl-gs-10', naam: 'ckwhy', tarief: 45, kmInfo: 'uurtarief', notitie: '€ 45,00 p.u.' },
-        { id: 'cl-gs-11', naam: 'Dirk Eijsbouts', tarief: 25, kmInfo: 'uurtarief • € 0,28/km', notitie: '€ 25,00 p.u., € 0,28/km' },
-        { id: 'cl-gs-12', naam: 'AVEQ / Congres', tarief: 450, kmInfo: 'dagtarief • € 0,50/km', notitie: '450 dagtarief, € 0,50/km' },
-        { id: 'cl-gs-13', naam: 'AVEQ / Creatief', tarief: 30, kmInfo: '30 p.u. / 150 halve dag • € 0,40/km', notitie: '30 p.u. / 150 halve dag prijs, € 0,40/km' },
-        { id: 'cl-gs-14', naam: 'JARNO Smep avl', tarief: 27.5, kmInfo: 'uurtarief • € 0,28/km', notitie: '€ 27,50 p.u., € 0,28/km' },
-        { id: 'cl-gs-15', naam: 'De Jong AV', tarief: 450, kmInfo: 'dagtarief • € 0,40/km', notitie: '450 p.d., € 0,40/km vanaf 5-10-26' },
-        { id: 'cl-gs-16', naam: 'Gijs AV', tarief: 29.5, kmInfo: 'uurtarief • € 0,40/km', notitie: '€ 29,50 p.u., € 0,40/km' },
-        { id: 'cl-gs-17', naam: 'DBMM', tarief: 28.5, kmInfo: 'uurtarief • € 0,35/km', notitie: '€ 28,50 p.u., € 0,35/km' },
-        { id: 'cl-gs-18', naam: 'HVB', tarief: 30, kmInfo: '30 p.u. / 300 dagprijs • € 0,40/km', notitie: '30 uur / 300 dagprijs, € 0,40/km' },
-        { id: 'cl-gs-19', naam: 'Crewpoint', tarief: 450, kmInfo: 'dagtarief • € 0,30/km', notitie: '450 per dag, € 0,30/km, max 10 uur' },
-        { id: 'cl-gs-20', naam: 'IT Rental', tarief: 50, kmInfo: 'uurtarief', notitie: '€ 50,00 p.u.' },
-        { id: 'cl-gs-21', naam: 'Rostra', tarief: 45, kmInfo: 'uurtarief • € 0,35/km', notitie: '€ 45,00 p.u., € 0,35/km' },
-        { id: 'cl-gs-22', naam: 'Hulskamp / AVEX', tarief: 42, kmInfo: 'min. 420 p.d. • € 0,50/km', notitie: 'Per 01-11-24: € 42/u (min. € 420/dag). Overeenkomst nr. 9015550000-06-2' },
-        { id: 'cl-gs-23', naam: 'Letter Z Design', tarief: 50, kmInfo: '50 p.u. / € 40 reiskosten', notitie: '€ 50,00 p.u., € 40,00' },
-        { id: 'cl-gs-24', naam: 'DUCAB BV', tarief: 30, kmInfo: '30 p.u. (nacht 60) • € 0,35/km', notitie: '€ 30,00 p.u., nacht = € 60,00, € 0,35/km' },
-        { id: 'cl-gs-25', naam: 'Eurovote', tarief: 35, kmInfo: 'uurtarief • € 0,40/km', notitie: '€ 35,00 p.u., € 0,40/km' },
-        { id: 'cl-gs-26', naam: 'Beambrothers', tarief: 32, kmInfo: 'uurtarief • € 0,40/km', notitie: '€ 32,00 p.u., € 0,40/km' },
-        { id: 'cl-gs-27', naam: 'Beam Systems', tarief: 32, kmInfo: 'uurtarief • € 0,40/km', notitie: '€ 32,00 p.u., € 0,40/km' },
-        { id: 'cl-gs-28', naam: 'aRTi', tarief: 450, kmInfo: 'dagprijs • € 0,40/km', notitie: 'Dagprijs 450 euro, € 0,40/km' },
-        { id: 'cl-gs-29', naam: 'Bert Beentenink', tarief: 350, kmInfo: 'dagprijs • € 0,35/km', notitie: 'Dagprijs 350, € 0,35/km' },
-        { id: 'cl-gs-30', naam: 'MWEE', tarief: 420, kmInfo: 'dagprijs • € 0,40/km', notitie: 'Dagprijs 420, € 0,40/km (per 28 april 23)' },
-        { id: 'cl-gs-31', naam: 'Plesier PSP', tarief: 390, kmInfo: 'dagprijs • € 0,50/km', notitie: 'Dagprijs 390, € 0,50/km (per 3 april 2023)' },
-        { id: 'cl-gs-32', naam: 'Lightning BV', tarief: 30, kmInfo: 'uurtarief', notitie: '€ 30,00 p.u.' },
-        { id: 'cl-gs-33', naam: 'RAI', tarief: 28, kmInfo: 'uurtarief', notitie: '28 euro p.u.' },
-        { id: 'cl-gs-34', naam: 'intervote', tarief: 350, kmInfo: 'dagprijs • € 0,30/km', notitie: '350 p.d., € 0,30/km' },
-        { id: 'cl-gs-35', naam: 'Martijn Nijham', tarief: 375, kmInfo: 'dagprijs incl. reiskosten', notitie: '375 d.p. incl. reiskosten' },
-        { id: 'cl-gs-36', naam: 'mirjam bone', tarief: 65, kmInfo: 'uurtarief computerwerk', notitie: '€ 65,00 uurtarief computerwerk' },
-        { id: 'cl-gs-37', naam: 'RealXmedia', tarief: 350, kmInfo: 'dagprijs • € 0,35/km', notitie: 'Dagprijs 350, € 0,35/km' },
-        { id: 'cl-gs-38', naam: 'Peitsman', tarief: 450, kmInfo: 'dagprijs • € 0,50/km', notitie: 'Dagprijs 450 euro, € 0,50/km' },
-        { id: 'cl-gs-39', naam: 'STAGE LIFE (eelco)', tarief: 400, kmInfo: 'dagtarief • € 0,50/km', notitie: 'Dagtarief 400, € 0,50/km' },
-        { id: 'cl-gs-40', naam: 'Seeing&Heering', tarief: 420, kmInfo: 'dagtarief • € 0,50/km', notitie: 'Dagtarief 420, € 0,50/km' },
-        { id: 'cl-gs-41', naam: 'IQUIP', tarief: 450, kmInfo: 'dagtarief • € 0,50/km', notitie: 'Dagtarief 450, € 0,50/km per 25 september 2026' },
-        { id: 'cl-gs-42', naam: 'De CO2-assistent', tarief: 90, kmInfo: 'uurtarief', notitie: 'Uurtarief € 90,-' },
-        { id: 'cl-gs-43', naam: 'Indyvideo', tarief: 450, kmInfo: 'dagtarief • € 0,37/km', notitie: 'Dagtarief 450,--, € 0,37/km per 1 feb 2026' }
-      ],
-
+    const EMPTY_STATE = {
+      registrations: [],
+      projects: [],
+      clients: [],
       invoiceClients: [],
       savedInvoices: [],
-
       invoiceSettings: {
         number: '6390',
         nextNumber: '6391',
-        date: '2027-01-04',
+        date: new Date().toISOString().slice(0, 10),
         dueLabel: '30 dagen',
         vatRate: 21,
         defaultRate: 450,
         companyName: 'CHEV-A',
-        companyAddress: 'ir Jakoba Mulderplein 180, 1018MZ Amsterdam',
-        companyKvk: '27276064',
-        companyBtw: 'NL002223154B71',
-        companyIban: 'NL64INGB0004246304',
-        clientName: 'INDIVIDEO BV',
-        clientAddress: 'Postbus 8086, 3503RB Utrecht',
-        clientContact: 'Iris Gieling',
-        reference: 'projectnummer 260100',
+        companyAddress: '',
+        companyKvk: '',
+        companyBtw: '',
+        companyIban: '',
+        clientName: '',
+        clientAddress: '',
+        clientContact: '',
+        reference: '',
         footerNote: ''
       },
-      invoiceLines: [
-        { desc: '151126 van 8:15 tot 12:00 bediening diverse videoapparatuur volgens opdracht bij ITA. Prijsafspraak', qty: 1, rate: 450.00 },
-        { desc: '161126 van 8:30 tot 17:30 bediening diverse videoapparatuur volgens opdracht op lokatie van ITA. Prijsafspraak', qty: 1, rate: 450.00 },
-        { desc: 'reiskosten binnen Amsterdam', qty: 2, rate: 20.00 }
-      ]
+      invoiceLines: []
     };
 
     let state = loadState();
@@ -1022,27 +731,22 @@
     let timerSeconds = 0;
     let timerRunning = false;
 
-    function getDefaultEntryDate() {
-      const has2027 = (state.registrations || []).some(r => (r.datum || '').startsWith('2027-'));
-      return has2027 ? '2027-01-04' : '2026-12-04';
-    }
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
+        if (!raw) return structuredClone(EMPTY_STATE);
+        const p = JSON.parse(raw);
         return {
-          registrations: Array.isArray(parsed.registrations) ? parsed.registrations : structuredClone(DEFAULT_DATA.registrations),
-          projects: Array.isArray(parsed.projects) ? parsed.projects : structuredClone(DEFAULT_DATA.projects),
-          clients: Array.isArray(parsed.clients) ? parsed.clients : structuredClone(DEFAULT_DATA.clients),
-          invoiceClients: Array.isArray(parsed.invoiceClients) ? parsed.invoiceClients : [],
-          savedInvoices: Array.isArray(parsed.savedInvoices) ? parsed.savedInvoices : [],
-          invoiceSettings: { ...DEFAULT_DATA.invoiceSettings, ...(parsed.invoiceSettings || {}) },
-          invoiceLines: Array.isArray(parsed.invoiceLines) ? parsed.invoiceLines : structuredClone(DEFAULT_DATA.invoiceLines)
+          registrations: p.registrations || [],
+          projects: p.projects || [],
+          clients: p.clients || [],
+          invoiceClients: p.invoiceClients || [],
+          savedInvoices: p.savedInvoices || [],
+          invoiceSettings: { ...EMPTY_STATE.invoiceSettings, ...(p.invoiceSettings || {}) },
+          invoiceLines: p.invoiceLines || []
         };
-      } catch (e) {
-        return structuredClone(DEFAULT_DATA);
+      } catch {
+        return structuredClone(EMPTY_STATE);
       }
     }
 
@@ -1051,59 +755,14 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
       const bg = type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
-      toast.className = `pointer-events-auto ${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 250);
-      }, 2800);
-    }
-
-    function parseTimeToMinutes(hhmm) {
-      if (!hhmm || !hhmm.includes(':')) return 0;
-      const [h, m] = hhmm.split(':').map(Number);
-      return (h || 0) * 60 + (m || 0);
-    }
-
-    function calcWorkMinutes(van, tot, pauzeMin = 0) {
-      const start = parseTimeToMinutes(van);
-      let end = parseTimeToMinutes(tot);
-      if (van === tot) return 0;
-      if (end < start) end += 24 * 60;
-      return Math.max(0, end - start - (Number(pauzeMin) || 0));
-    }
-
-    function formatHHMM(totalMinutes) {
-      const mins = Math.max(0, Math.round(totalMinutes));
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return `${h}:${String(m).padStart(2, '0')}`;
-    }
-
-    function formatDecimalHours(totalMinutes) {
-      return ((Math.max(0, totalMinutes) / 60).toFixed(2)).replace('.', ',');
-    }
-
-    function formatEUR(amount) {
-      return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(amount) || 0);
-    }
-
-    function formatInvoiceMoney(amount) {
-      const num = Number(amount) || 0;
-      const centsFormatted = num.toFixed(2).replace('.', ',');
-      return `€ ${centsFormatted}`;
-    }
-
-    function formatDateNL(isoDate) {
-      if (!isoDate || !isoDate.includes('-')) return isoDate || '';
-      const [y, m, d] = isoDate.split('-');
-      return `${d}-${m}-${y}`;
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
     }
 
     function escapeHTML(str) {
@@ -1114,107 +773,90 @@
         .replace(/"/g, '&quot;');
     }
 
-    function getInvoicesTotals() {
-      const defaultVatPct = parseFloat(document.getElementById('tax-vat-rate')?.value ?? state.invoiceSettings.vatRate ?? 21) || 0;
-      let subSum = 0;
-      let vatSum = 0;
-      let totSum = 0;
-
-      (state.savedInvoices || []).forEach(inv => {
-        const regels = Array.isArray(inv.regels) ? inv.regels : [];
-        const linesSub = regels.reduce((acc, r) => acc + ((parseFloat(r.a) || 0) * (parseFloat(r.p) || 0)), 0);
-
-        let invSub = inv.sub !== undefined && inv.sub !== '' && !isNaN(parseFloat(inv.sub))
-          ? parseFloat(inv.sub)
-          : linesSub;
-
-        let invTot = inv.tot !== undefined && inv.tot !== '' && !isNaN(parseFloat(inv.tot))
-          ? parseFloat(inv.tot)
-          : invSub * (1 + defaultVatPct / 100);
-
-        if (!invSub && invTot) {
-          invSub = invTot / (1 + defaultVatPct / 100);
-        }
-
-        let invVat = inv.btw !== undefined && inv.btw !== '' && !isNaN(parseFloat(inv.btw))
-          ? parseFloat(inv.btw)
-          : Math.max(0, invTot - invSub);
-
-        subSum += invSub;
-        vatSum += invVat;
-        totSum += invTot;
-      });
-
-      return {
-        count: (state.savedInvoices || []).length,
-        subtotal: subSum,
-        vat: vatSum,
-        total: totSum
-      };
+    function parseTimeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return 0;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
     }
 
-    const TAB_META = {
-      dashboard: {
-        title: 'Dashboard & Urencriterium',
-        subtitle: 'Actueel overzicht van gewerkte uren, ritten, verstuurde facturen en Belastingdienst-voortgang'
-      },
-      registratie: {
-        title: 'Uren- & Rittenregistratie',
-        subtitle: 'Alle registraties uit 2026 & 2027 + nieuwe shifts, reistijd, km en onkosten'
-      },
-      factuur: {
-        title: 'Factuurgenerator (PDF)',
-        subtitle: 'Laad JSON-klanten, laad eerdere facturen terug of maak een nieuwe factuur en exporteer naar PDF'
-      },
-      projecten: {
-        title: 'Eigen Projecten',
-        subtitle: 'Maak, bewerk en beheer je eigen projecten inclusief uren, omzet en kosten'
-      },
-      klanten: {
-        title: 'Klanten & Tarieven',
-        subtitle: 'Tarievenlijst en contractafspraken uit je Google Sheet'
-      },
-      belasting: {
-        title: 'BTW & Belasting',
-        subtitle: 'Berekening op basis van alle verstuurde facturen, km-aftrek en onkosten'
-      }
-    };
+    function calcWorkMinutes(van, tot, pauze = 0) {
+      if (!van || !tot || van === tot) return 0;
+      const start = parseTimeToMinutes(van);
+      let end = parseTimeToMinutes(tot);
+      if (end < start) end += 1440;
+      return Math.max(0, end - start - (Number(pauze) || 0));
+    }
 
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      const activeSection = document.getElementById(`tab-${tabName}`);
-      if (activeSection) activeSection.classList.remove('hidden');
+    function formatHHMM(mins) {
+      const m = Math.max(0, Math.round(mins));
+      return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+    }
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isCurrent = btn.dataset.tab === tabName;
-        btn.classList.toggle('bg-[#2563EB]', isCurrent);
-        btn.classList.toggle('text-white', isCurrent);
-        btn.classList.toggle('shadow-sm', isCurrent);
-        btn.classList.toggle('text-slate-300', !isCurrent);
-        btn.classList.toggle('hover:bg-slate-800', !isCurrent);
-      });
+    function formatEUR(val) {
+      return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(val) || 0);
+    }
 
-      const meta = TAB_META[tabName] || TAB_META.dashboard;
-      document.getElementById('page-title').textContent = meta.title;
-      document.getElementById('page-subtitle').textContent = meta.subtitle;
-
-      if (window.innerWidth < 1024) {
-        document.getElementById('sidebar-nav').classList.add('hidden');
-      }
-
-      refreshAll();
+    function formatDateNL(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}-${m}-${y}`;
     }
 
     function toggleMobileMenu() {
-      document.getElementById('sidebar-nav').classList.toggle('hidden');
+      document.getElementById('mobile-collapsible').classList.toggle('hidden');
     }
 
-    function updateTimerDisplay() {
-      const h = Math.floor(timerSeconds / 3600);
-      const m = Math.floor((timerSeconds % 3600) / 60);
-      const s = timerSeconds % 60;
-      document.getElementById('timer-display').textContent =
-        `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    function setMobileInvoiceView(mode) {
+      const formCol = document.getElementById('inv-form-col');
+      const prevCol = document.getElementById('inv-preview-col');
+      const formBtn = document.getElementById('mobile-inv-form-btn');
+      const prevBtn = document.getElementById('mobile-inv-preview-btn');
+
+      if (mode === 'preview') {
+        formCol.classList.add('hidden');
+        prevCol.classList.remove('hidden');
+        prevBtn.className = 'min-h-[44px] rounded-xl bg-[#2563EB] text-white text-sm font-semibold';
+        formBtn.className = 'min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-semibold';
+      } else {
+        prevCol.classList.add('hidden');
+        formCol.classList.remove('hidden');
+        formBtn.className = 'min-h-[44px] rounded-xl bg-[#2563EB] text-white text-sm font-semibold';
+        prevBtn.className = 'min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-semibold';
+      }
+    }
+
+    function printInvoiceOnly() {
+      renderInvoicePreview();
+      const invoiceEl = document.getElementById('invoice-a4');
+      if (!invoiceEl) return;
+
+      const host = document.createElement('div');
+      host.id = 'print-only-host';
+      host.innerHTML = invoiceEl.outerHTML;
+      document.body.appendChild(host);
+      document.body.classList.add('is-printing-invoice');
+
+      window.print();
+
+      setTimeout(() => {
+        document.body.classList.remove('is-printing-invoice');
+        host.remove();
+      }, 300);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-[#2563EB]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+      if (window.innerWidth < 1024) {
+        document.getElementById('mobile-collapsible').classList.add('hidden');
+      }
+      refreshAll();
     }
 
     function toggleWorkTimer() {
@@ -1222,19 +864,21 @@
       const dot = document.getElementById('timer-dot');
       if (!timerRunning) {
         timerRunning = true;
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        btn.innerHTML = '<span>❚❚ Pauze</span>';
-        btn.className = 'flex-1 py-1.5 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        btn.textContent = '❚❚ Pauze';
         timerInterval = setInterval(() => {
           timerSeconds++;
-          updateTimerDisplay();
+          const h = Math.floor(timerSeconds / 3600);
+          const m = Math.floor((timerSeconds % 3600) / 60);
+          const s = timerSeconds % 60;
+          document.getElementById('timer-display').textContent =
+            `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }, 1000);
       } else {
         timerRunning = false;
         clearInterval(timerInterval);
-        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        btn.innerHTML = '<span>▶ Start</span>';
-        btn.className = 'flex-1 py-1.5 px-2.5 rounded-lg bg-[#059669] hover:bg-emerald-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        btn.textContent = '▶ Start';
       }
     }
 
@@ -1245,167 +889,113 @@
       }
       const mins = Math.round(timerSeconds / 60);
       const now = new Date();
-      const endHH = String(now.getHours()).padStart(2, '0');
-      const endMM = String(now.getMinutes()).padStart(2, '0');
-      const startDate = new Date(now.getTime() - mins * 60000);
-      const startHH = String(startDate.getHours()).padStart(2, '0');
-      const startMM = String(startDate.getMinutes()).padStart(2, '0');
-      const isoDate = now.toISOString().slice(0, 10);
-
       state.registrations.unshift({
         id: 'reg-' + Date.now(),
-        datum: isoDate,
+        datum: now.toISOString().slice(0, 10),
         klant: 'Eigen werkzaamheden',
-        locatie: 'zaak',
-        van: `${startHH}:${startMM}`,
-        tot: `${endHH}:${endMM}`,
+        locatie: '',
+        van: '09:00',
+        tot: formatHHMM(9 * 60 + mins),
         pauze: 0,
         reis: 0,
         vervoer: 'Geen',
         km: 0,
         onkosten: 0,
-        opm: `Geboekt via werkdag-timer (${mins} min)`,
+        opm: `${mins} min via timer`,
         billed: false
       });
-
       timerRunning = false;
       clearInterval(timerInterval);
       timerSeconds = 0;
-      updateTimerDisplay();
-      document.getElementById('timer-dot').className = 'w-2 h-2 rounded-full bg-slate-500';
-      const btn = document.getElementById('timer-toggle-btn');
-      btn.innerHTML = '<span>▶ Start</span>';
-      btn.className = 'flex-1 py-1.5 px-2.5 rounded-lg bg-[#059669] hover:bg-emerald-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1';
-
+      document.getElementById('timer-display').textContent = '00:00:00';
+      document.getElementById('timer-toggle-btn').textContent = '▶ Start';
       saveState();
       refreshAll();
-      showToast(`${mins} minuten opgeslagen in Uren & Ritten.`);
+      showToast(`${mins} minuten opgeslagen.`);
+    }
+
+    function getInvoicesTotals() {
+      const vatPct = parseFloat(document.getElementById('tax-vat-rate')?.value ?? state.invoiceSettings.vatRate ?? 21) || 0;
+      let subtotal = 0, vat = 0, total = 0;
+      (state.savedInvoices || []).forEach(inv => {
+        const linesSub = (inv.regels || []).reduce((a, r) => a + ((parseFloat(r.a) || 0) * (parseFloat(r.p) || 0)), 0);
+        const sub = inv.sub !== undefined && !isNaN(parseFloat(inv.sub)) ? parseFloat(inv.sub) : linesSub;
+        const tot = inv.tot !== undefined && !isNaN(parseFloat(inv.tot)) ? parseFloat(inv.tot) : sub * (1 + vatPct / 100);
+        const btw = inv.btw !== undefined && !isNaN(parseFloat(inv.btw)) ? parseFloat(inv.btw) : Math.max(0, tot - sub);
+        subtotal += sub; vat += btw; total += tot;
+      });
+      return { count: (state.savedInvoices || []).length, subtotal, vat, total };
     }
 
     function renderDashboard() {
-      let totalWorkMin = 0;
-      let totalTravelMin = 0;
-      let totalKm = 0;
-      let totalExpenses = 0;
-
-      const monthlyWork = Array(12).fill(0);
-      const monthlyTravel = Array(12).fill(0);
+      let workMin = 0, travelMin = 0, km = 0, costs = 0;
+      const mWork = Array(12).fill(0), mTravel = Array(12).fill(0);
 
       state.registrations.forEach(r => {
-        const wMin = calcWorkMinutes(r.van, r.tot, r.pauze);
-        const tMin = Number(r.reis) || 0;
-        totalWorkMin += wMin;
-        totalTravelMin += tMin;
-        totalKm += Number(r.km) || 0;
-        totalExpenses += Number(r.onkosten) || 0;
-
-        if (r.datum && r.datum.includes('-')) {
-          const mIdx = parseInt(r.datum.split('-')[1], 10) - 1;
-          if (mIdx >= 0 && mIdx < 12) {
-            monthlyWork[mIdx] += wMin;
-            monthlyTravel[mIdx] += tMin;
-          }
-        }
+        const w = calcWorkMinutes(r.van, r.tot, r.pauze);
+        const t = Number(r.reis) || 0;
+        workMin += w; travelMin += t;
+        km += Number(r.km) || 0;
+        costs += Number(r.onkosten) || 0;
+        const mIdx = r.datum && r.datum.includes('-') ? parseInt(r.datum.split('-')[1], 10) - 1 : -1;
+        if (mIdx >= 0 && mIdx < 12) { mWork[mIdx] += w; mTravel[mIdx] += t; }
       });
 
-      const invTotals = getInvoicesTotals();
-      const totalAllMin = totalWorkMin + totalTravelMin;
+      const inv = getInvoicesTotals();
+      const allMin = workMin + travelMin;
       const kmRate = parseFloat(document.getElementById('tax-km-rate')?.value) || 0.25;
-      const kmAllowance = totalKm * kmRate;
 
-      document.getElementById('kpi-total-hhmm').textContent = formatHHMM(totalAllMin);
-      document.getElementById('kpi-total-dec').textContent = `(${formatDecimalHours(totalAllMin)} uur)`;
-      document.getElementById('kpi-hours-split').textContent =
-        `${formatHHMM(totalWorkMin)} werk + ${formatHHMM(totalTravelMin)} reistijd`;
+      document.getElementById('kpi-total-hhmm').textContent = formatHHMM(allMin);
+      document.getElementById('kpi-total-dec').textContent = `(${(allMin / 60).toFixed(2).replace('.', ',')} uur)`;
+      document.getElementById('kpi-hours-split').textContent = `${formatHHMM(workMin)} werk + ${formatHHMM(travelMin)} reistijd`;
+      document.getElementById('kpi-facturen-omzet').textContent = formatEUR(inv.subtotal);
+      document.getElementById('kpi-facturen-sub').textContent = `${inv.count} opgeslagen facturen`;
+      document.getElementById('kpi-km-onkosten').textContent = formatEUR(km * kmRate + costs);
+      document.getElementById('kpi-km-detail').textContent = `${km.toFixed(0)} km + ${formatEUR(costs)} onkosten`;
 
-      document.getElementById('kpi-facturen-omzet').textContent = formatEUR(invTotals.subtotal);
-      document.getElementById('kpi-facturen-sub').textContent = invTotals.count > 0
-        ? `${invTotals.count} verstuurde facturen (${formatEUR(invTotals.total)} incl. btw)`
-        : 'Laad JSON-backup of sla factuur op om te tellen';
+      const pct = Math.min(100, (allMin / (1225 * 60)) * 100);
+      document.getElementById('uc-current').textContent = formatHHMM(allMin);
+      document.getElementById('uc-remaining').textContent = formatHHMM(Math.max(0, 1225 * 60 - allMin));
+      document.getElementById('uc-progress-bar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('urencriterium-badge').textContent = `${pct.toFixed(1).replace('.', ',')}%`;
 
-      document.getElementById('kpi-km-onkosten').textContent = formatEUR(kmAllowance + totalExpenses);
-      document.getElementById('kpi-km-detail').textContent =
-        `${totalKm.toFixed(0)} km (${formatEUR(kmAllowance)}) + ${formatEUR(totalExpenses)} onkosten`;
-
-      const targetMin = 1225 * 60;
-      const pct = Math.min(100, (totalAllMin / targetMin) * 100);
-      const remMin = Math.max(0, targetMin - totalAllMin);
-
-      document.getElementById('uc-current').textContent = formatHHMM(totalAllMin);
-      document.getElementById('uc-remaining').textContent = formatHHMM(remMin);
-      document.getElementById('uc-progress-bar').style.width = `${pct.toFixed(2)}%`;
-
-      const badge = document.getElementById('urencriterium-badge');
-      badge.textContent = `${pct.toFixed(1).replace('.', ',')}% behaald`;
-      if (pct >= 100) {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
-      } else if (pct >= 50) {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800';
-      } else {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
-      }
-
-      const tbody = document.getElementById('monthly-summary-body');
-      tbody.innerHTML = MONTHS_NL.map((mName, idx) => {
-        const w = monthlyWork[idx];
-        const t = monthlyTravel[idx];
-        const tot = w + t;
-        const dimClass = tot === 0 ? 'text-slate-400' : 'text-slate-800 font-medium';
-        return `
-          <tr class="${dimClass}">
-            <td class="py-2 px-4">${mName}</td>
-            <td class="py-2 px-3 text-right font-mono">${formatHHMM(w)}</td>
-            <td class="py-2 px-3 text-right font-mono">${formatHHMM(t)}</td>
-            <td class="py-2 px-4 text-right font-mono font-bold ${tot > 0 ? 'text-[#2563EB]' : ''}">${formatHHMM(tot)}</td>
-          </tr>
-        `;
-      }).join('');
+      document.getElementById('monthly-summary-body').innerHTML = MONTHS_NL.map((m, i) => `
+        <tr>
+          <td class="py-2 px-4">${m}</td>
+          <td class="py-2 px-3 text-right font-mono">${formatHHMM(mWork[i])}</td>
+          <td class="py-2 px-3 text-right font-mono">${formatHHMM(mTravel[i])}</td>
+          <td class="py-2 px-4 text-right font-mono font-bold text-[#2563EB]">${formatHHMM(mWork[i] + mTravel[i])}</td>
+        </tr>
+      `).join('');
 
       const ctx = document.getElementById('monthlyHoursChart').getContext('2d');
-      const workDec = monthlyWork.map(m => +(m / 60).toFixed(2));
-      const travelDec = monthlyTravel.map(m => +(m / 60).toFixed(2));
-
+      const d1 = mWork.map(v => +(v / 60).toFixed(2));
+      const d2 = mTravel.map(v => +(v / 60).toFixed(2));
       if (monthlyChartInstance) {
-        monthlyChartInstance.data.datasets[0].data = workDec;
-        monthlyChartInstance.data.datasets[1].data = travelDec;
+        monthlyChartInstance.data.datasets[0].data = d1;
+        monthlyChartInstance.data.datasets[1].data = d2;
         monthlyChartInstance.update();
       } else {
         monthlyChartInstance = new Chart(ctx, {
           type: 'bar',
           data: {
-            labels: MONTHS_NL.map(m => m.slice(0, 3)),
+            labels: MONTHS_NL,
             datasets: [
-              {
-                label: 'Werkuren',
-                data: workDec,
-                backgroundColor: '#2563EB',
-                borderRadius: 6
-              },
-              {
-                label: 'Reistijd (uren)',
-                data: travelDec,
-                backgroundColor: '#059669',
-                borderRadius: 6
-              }
+              { label: 'Werk', data: d1, backgroundColor: '#2563EB', borderRadius: 6 },
+              { label: 'Reis', data: d2, backgroundColor: '#059669', borderRadius: 6 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: {
-              x: { stacked: true, grid: { display: false } },
-              y: { stacked: true, beginAtZero: true }
-            },
-            plugins: {
-              legend: { position: 'top' }
-            }
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
           }
         });
       }
     }
 
-    function saveRegistration(event) {
-      event.preventDefault();
+    function saveRegistration(e) {
+      e.preventDefault();
       const editId = document.getElementById('reg-edit-id').value;
       const entry = {
         id: editId || ('reg-' + Date.now()),
@@ -1422,312 +1012,175 @@
         opm: document.getElementById('reg-opm').value.trim(),
         billed: false
       };
-
       if (editId) {
         const idx = state.registrations.findIndex(r => r.id === editId);
-        if (idx !== -1) {
-          entry.billed = state.registrations[idx].billed;
-          state.registrations[idx] = entry;
-        }
-        showToast('Registratie bijgewerkt.');
+        if (idx !== -1) { entry.billed = state.registrations[idx].billed; state.registrations[idx] = entry; }
       } else {
         state.registrations.unshift(entry);
-        showToast('Nieuwe registratie opgeslagen.');
       }
-
-      saveState();
-      resetRegForm();
-      refreshAll();
+      saveState(); resetRegForm(); refreshAll();
+      showToast('Registratie opgeslagen.');
     }
 
     function editRegistration(id) {
-      const reg = state.registrations.find(r => r.id === id);
-      if (!reg) return;
-      document.getElementById('reg-edit-id').value = reg.id;
-      document.getElementById('reg-datum').value = reg.datum;
-      document.getElementById('reg-klant').value = reg.klant;
-      document.getElementById('reg-locatie').value = reg.locatie || '';
-      document.getElementById('reg-van').value = reg.van;
-      document.getElementById('reg-tot').value = reg.tot;
-      document.getElementById('reg-pauze').value = reg.pauze || 0;
-      document.getElementById('reg-reis').value = reg.reis || 0;
-      document.getElementById('reg-vervoer').value = reg.vervoer || 'Geen';
-      document.getElementById('reg-km').value = reg.km || 0;
-      document.getElementById('reg-onkosten').value = reg.onkosten || 0;
-      document.getElementById('reg-opm').value = reg.opm || '';
-
-      document.getElementById('reg-form-title').textContent = 'Registratie Bewerken';
-      document.getElementById('reg-submit-btn').textContent = 'Wijzigingen opslaan';
+      const r = state.registrations.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('reg-edit-id').value = r.id;
+      document.getElementById('reg-datum').value = r.datum;
+      document.getElementById('reg-klant').value = r.klant;
+      document.getElementById('reg-locatie').value = r.locatie || '';
+      document.getElementById('reg-van').value = r.van;
+      document.getElementById('reg-tot').value = r.tot;
+      document.getElementById('reg-pauze').value = r.pauze || 0;
+      document.getElementById('reg-reis').value = r.reis || 0;
+      document.getElementById('reg-vervoer').value = r.vervoer || 'Geen';
+      document.getElementById('reg-km').value = r.km || 0;
+      document.getElementById('reg-onkosten').value = r.onkosten || 0;
+      document.getElementById('reg-opm').value = r.opm || '';
       document.getElementById('reg-cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('reg-datum').focus();
     }
 
     function resetRegForm() {
       document.getElementById('reg-edit-id').value = '';
       document.getElementById('reg-form').reset();
-      document.getElementById('reg-datum').value = getDefaultEntryDate();
-      document.getElementById('reg-van').value = '09:00';
-      document.getElementById('reg-tot').value = '17:00';
-      document.getElementById('reg-form-title').textContent = 'Nieuwe Uren- of Rittenregistratie';
-      document.getElementById('reg-submit-btn').textContent = 'Registratie opslaan';
+      document.getElementById('reg-datum').value = new Date().toISOString().slice(0, 10);
       document.getElementById('reg-cancel-edit-btn').classList.add('hidden');
     }
 
     function deleteRegistration(id) {
       state.registrations = state.registrations.filter(r => r.id !== id);
-      saveState();
-      refreshAll();
-      showToast('Registratie verwijderd.');
+      saveState(); refreshAll();
     }
 
     function toggleRegBilled(id) {
-      const reg = state.registrations.find(r => r.id === id);
-      if (!reg) return;
-      reg.billed = !reg.billed;
-      saveState();
-      refreshAll();
+      const r = state.registrations.find(x => x.id === id);
+      if (!r) return;
+      r.billed = !r.billed;
+      saveState(); refreshAll();
     }
 
     function renderRegistrationsTable() {
       const q = (document.getElementById('reg-search').value || '').toLowerCase().trim();
-      const year = document.getElementById('reg-year-filter')?.value || 'all';
-      const month = document.getElementById('reg-month-filter').value;
       const status = document.getElementById('reg-status-filter').value;
+      const filtered = [...state.registrations]
+        .sort((a, b) => (b.datum || '').localeCompare(a.datum || ''))
+        .filter(r => {
+          if (status === 'open' && r.billed) return false;
+          if (status === 'invoiced' && !r.billed) return false;
+          return !q || `${r.klant} ${r.locatie} ${r.opm}`.toLowerCase().includes(q);
+        });
 
-      const sorted = [...state.registrations].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-      const filtered = sorted.filter(r => {
-        const d = r.datum || '';
-        if (year !== 'all' && !d.startsWith(`${year}-`)) return false;
-        if (month !== 'all' && !d.startsWith(month)) return false;
-        if (status === 'open' && r.billed) return false;
-        if (status === 'invoiced' && !r.billed) return false;
-        if (q) {
-          const hay = `${r.klant} ${r.locatie} ${r.opm} ${r.vervoer}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      let sumMin = 0;
-      const tbody = document.getElementById('reg-table-body');
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Geen registraties gevonden voor deze filter.</td></tr>`;
-      } else {
-        tbody.innerHTML = filtered.map(r => {
-          const wMin = calcWorkMinutes(r.van, r.tot, r.pauze);
-          const tMin = Number(r.reis) || 0;
-          sumMin += wMin + tMin;
-          const extraBits = [];
-          if (r.vervoer && r.vervoer !== 'Geen') extraBits.push(escapeHTML(r.vervoer));
-          if (Number(r.km) > 0) extraBits.push(`${r.km} km`);
-          if (Number(r.onkosten) > 0) extraBits.push(formatEUR(r.onkosten));
-
-          return `
-            <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-800">${formatDateNL(r.datum)}</td>
-              <td class="py-3 px-3 font-semibold text-slate-900">${escapeHTML(r.klant || '-')}</td>
-              <td class="py-3 px-3 text-slate-600">${escapeHTML(r.locatie || '-')}</td>
-              <td class="py-3 px-3 whitespace-nowrap font-mono text-slate-600">${escapeHTML(r.van)}–${escapeHTML(r.tot)}</td>
-              <td class="py-3 px-3 text-right font-mono text-slate-700">${formatHHMM(wMin)}</td>
-              <td class="py-3 px-3 text-right font-mono text-slate-500">${formatHHMM(tMin)}</td>
-              <td class="py-3 px-3 text-right font-mono font-bold text-[#2563EB]">${formatHHMM(wMin + tMin)}</td>
-              <td class="py-3 px-3 text-slate-600">${extraBits.join(' • ') || '-'}</td>
-              <td class="py-3 px-3 text-slate-500 max-w-[180px] truncate" title="${escapeHTML(r.opm)}">${escapeHTML(r.opm || '-')}</td>
-              <td class="py-3 px-3 text-center">
-                <button type="button" onclick="toggleRegBilled('${r.id}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.billed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
-                  ${r.billed ? 'Ja' : 'Nee'}
-                </button>
-              </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
-                <button type="button" onclick="editRegistration('${r.id}')" class="text-[#2563EB] hover:underline font-semibold">Bewerk</button>
-                <button type="button" onclick="deleteRegistration('${r.id}')" class="text-rose-600 hover:underline font-semibold">Wis</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
+      let mins = 0;
+      document.getElementById('reg-table-body').innerHTML = filtered.length ? filtered.map(r => {
+        const totMin = calcWorkMinutes(r.van, r.tot, r.pauze) + (Number(r.reis) || 0);
+        mins += totMin;
+        const extra = [r.vervoer !== 'Geen' ? r.vervoer : '', r.km > 0 ? `${r.km} km` : '', r.onkosten > 0 ? formatEUR(r.onkosten) : ''].filter(Boolean).join(' • ');
+        return `
+          <tr>
+            <td class="py-3 px-4 whitespace-nowrap">${formatDateNL(r.datum)}</td>
+            <td class="py-3 px-3 font-semibold">${escapeHTML(r.klant)}</td>
+            <td class="py-3 px-3 text-slate-600">${escapeHTML(r.locatie)}</td>
+            <td class="py-3 px-3 font-mono whitespace-nowrap">${escapeHTML(r.van)}–${escapeHTML(r.tot)}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-[#2563EB]">${formatHHMM(totMin)}</td>
+            <td class="py-3 px-3 text-slate-600">${escapeHTML(extra || '-')}</td>
+            <td class="py-3 px-3 text-slate-500 max-w-[160px] truncate">${escapeHTML(r.opm)}</td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" onclick="toggleRegBilled('${r.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${r.billed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${r.billed ? 'Ja' : 'Nee'}</button>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+              <button type="button" onclick="editRegistration('${r.id}')" class="text-[#2563EB] font-semibold">Bewerk</button>
+              <button type="button" onclick="deleteRegistration('${r.id}')" class="text-rose-600 font-semibold">Wis</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400">Geen registraties. Importeer een CSV of voeg een regel toe.</td></tr>`;
 
       document.getElementById('reg-filtered-count').textContent = filtered.length;
-      document.getElementById('reg-filtered-hours').textContent = formatHHMM(sumMin);
+      document.getElementById('reg-filtered-hours').textContent = formatHHMM(mins);
       document.getElementById('badge-reg-count').textContent = state.registrations.length;
     }
 
-    function populateInvoiceClientSelect() {
-      const sel = document.getElementById('inv-klant-select');
-      const statusBadge = document.getElementById('inv-json-status');
-      const list = state.invoiceClients || [];
+    function importSheetCSV(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return showToast('CSV is leeg.', 'warn');
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const splitRow = row => row.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+        const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+        const col = name => headers.findIndex(h => h.includes(name));
 
-      statusBadge.textContent = `${list.length} JSON-${list.length === 1 ? 'klant' : 'klanten'}`;
-
-      if (list.length === 0) {
-        sel.innerHTML = `<option value="">-- Laad eerst je klanten-JSON of vul handmatig in --</option>`;
-      } else {
-        sel.innerHTML = `<option value="">-- Kies factuurklant uit JSON-lijst --</option>` + list.map((c, idx) =>
-          `<option value="${idx}">${escapeHTML(c.naam)}</option>`
-        ).join('');
-      }
-
-      populateSavedInvoicesSelect();
+        let added = 0;
+        lines.slice(1).forEach(line => {
+          const c = splitRow(line);
+          const datum = c[col('datum')] || '';
+          const klant = c[col('klant')] || c[col('activiteit')] || '';
+          if (!datum && !klant) return;
+          state.registrations.push({
+            id: 'csv-' + Date.now() + '-' + added,
+            datum,
+            klant,
+            locatie: c[col('locatie')] || '',
+            van: c[col('van')] || '09:00',
+            tot: c[col('tot')] || '17:00',
+            pauze: parseFloat(c[col('pauze')]) || 0,
+            reis: parseFloat(c[col('reis')]) || 0,
+            vervoer: c[col('vervoer')] || 'Geen',
+            km: parseFloat(c[col('km')]) || 0,
+            onkosten: parseFloat((c[col('onkosten')] || '0').replace(',', '.')) || 0,
+            opm: c[col('opm')] || '',
+            billed: false
+          });
+          added++;
+        });
+        saveState(); refreshAll();
+        showToast(`${added} regels geïmporteerd uit Google Sheet CSV.`);
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
-    function populateSavedInvoicesSelect() {
-      const histSel = document.getElementById('inv-history-select');
-      if (!histSel) return;
-      const list = state.savedInvoices || [];
-      if (!list.length) {
-        histSel.innerHTML = `<option value="">-- Geen eerdere facturen in JSON geladen --</option>`;
-        return;
-      }
-      histSel.innerHTML = `<option value="">-- Kies eerdere factuur om terug te laden (${list.length}) --</option>` + list.map((inv, idx) => {
-        const klantNaam = inv.klant?.naam || 'Klant';
-        const datum = inv.datumNice || formatDateNL(inv.datumRaw) || '';
-        const totaal = inv.tot ? ` • € ${String(inv.tot).replace('.', ',')}` : '';
-        return `<option value="${idx}">#${escapeHTML(inv.nr)} — ${escapeHTML(klantNaam)} (${escapeHTML(datum)})${escapeHTML(totaal)}</option>`;
-      }).join('');
+    function exportCSV() {
+      const headers = ['Datum', 'Klant', 'Locatie', 'Van', 'Tot', 'Pauze', 'Reis', 'Vervoer', 'KM', 'Onkosten', 'Opmerking'];
+      const rows = state.registrations.map(r => [r.datum, r.klant, r.locatie, r.van, r.tot, r.pauze, r.reis, r.vervoer, r.km, r.onkosten, r.opm].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+      const blob = new Blob(['\uFEFF' + [headers.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'chev-a-uren.csv';
+      a.click();
     }
 
-    function loadSavedInvoiceFromJSON() {
-      const histSel = document.getElementById('inv-history-select');
-      if (!histSel) return;
-      const idx = parseInt(histSel.value, 10);
-      if (isNaN(idx) || !state.savedInvoices[idx]) return;
-
-      const inv = state.savedInvoices[idx];
-      state.invoiceSettings.number = String(inv.nr ?? '');
-      state.invoiceSettings.date = inv.datumRaw || state.invoiceSettings.date;
-      state.invoiceSettings.dueLabel = inv.termijn ? String(inv.termijn).trim() : '30 dagen';
-
-      const klantObj = typeof inv.klant === 'object' && inv.klant !== null
-        ? inv.klant
-        : { naam: String(inv.klant || ''), adres: '', contact: '' };
-
-      state.invoiceSettings.clientName = klantObj.naam || '';
-      state.invoiceSettings.clientAddress = klantObj.adres || '';
-      state.invoiceSettings.clientContact = klantObj.contact || '';
-      state.invoiceSettings.reference = inv.referentie ? String(inv.referentie).trim() : '';
-
-      if (inv.bedrijf && typeof inv.bedrijf === 'object') {
-        if (inv.bedrijf.naam) state.invoiceSettings.companyName = String(inv.bedrijf.naam).trim();
-        if (inv.bedrijf.adres) state.invoiceSettings.companyAddress = String(inv.bedrijf.adres).trim();
-        if (inv.bedrijf.iban) state.invoiceSettings.companyIban = String(inv.bedrijf.iban).trim();
-        if (inv.bedrijf.btw) state.invoiceSettings.companyBtw = String(inv.bedrijf.btw).trim();
-        if (inv.bedrijf.kvk) state.invoiceSettings.companyKvk = String(inv.bedrijf.kvk).trim();
-      }
-
-      const rawRegels = Array.isArray(inv.regels) ? inv.regels : [];
-      state.invoiceLines = rawRegels
-        .filter(r => !(r.type === 'tekst' && (!r.a || Number(r.a) === 0) && (!r.p || Number(r.p) === 0)))
-        .map(r => ({
-          desc: String(r.o || '').trim(),
-          qty: parseFloat(r.a) || 0,
-          rate: parseFloat(r.p) || 0
-        }));
-
-      const textRegels = rawRegels
-        .filter(r => r.type === 'tekst' && r.o)
-        .map(r => String(r.o).trim());
-      state.invoiceSettings.footerNote = textRegels.join('\n');
-
-      hydrateInvoiceInputs();
-      renderInvoiceLinesEditor();
-      renderInvoicePreview();
-      showToast(`Factuur #${inv.nr} teruggehaald.`);
+    function exportJSON() {
+      saveState();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'chev-a-admin-backup.json';
+      a.click();
+      showToast('JSON geëxporteerd.');
     }
 
-    function startNewInvoiceFromJSON() {
-      const nextNr = state.invoiceSettings.nextNumber || '6391';
-      state.invoiceSettings.number = nextNr;
-      state.invoiceSettings.date = '2027-01-04';
-      state.invoiceSettings.dueLabel = '14 dagen';
-      state.invoiceSettings.reference = '';
-      state.invoiceSettings.footerNote = '';
-      state.invoiceLines = [];
-      const histSel = document.getElementById('inv-history-select');
-      if (histSel) histSel.value = '';
-      hydrateInvoiceInputs();
-      renderInvoiceLinesEditor();
-      renderInvoicePreview();
-      showToast(`Nieuwe factuur #${nextNr} klaargezet.`);
-    }
-
-    function onInvoiceClientChange() {
-      const idx = parseInt(document.getElementById('inv-klant-select').value, 10);
-      if (isNaN(idx) || !state.invoiceClients[idx]) return;
-      const client = state.invoiceClients[idx];
-
-      document.getElementById('inv-client-name').value = client.naam || '';
-      document.getElementById('inv-client-address').value = client.adres || '';
-      document.getElementById('inv-client-contact').value = client.contact || '';
-      if (client.tarief !== undefined && client.tarief !== null && client.tarief !== '') {
-        document.getElementById('inv-default-rate').value = client.tarief;
-      }
-      renderInvoicePreview();
-    }
-
-    function applyBackupJSONObject(parsed) {
-      const rawClients = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed?.klanten)
-          ? parsed.klanten
-          : Array.isArray(parsed?.clients)
-            ? parsed.clients
-            : null;
-
-      if (rawClients && rawClients.length > 0) {
-        state.invoiceClients = rawClients.map((c, idx) => ({
-          naam: String(c.naam || c.name || `Klant ${idx + 1}`).trim(),
-          adres: String(c.adres || c.address || '').trim(),
-          contact: String(c.contact || '').trim(),
-          btw: String(c.btw || c.vat || '').trim(),
-          kvk: String(c.kvk || '').trim(),
-          tarief: Number(c.tarief ?? c.rate ?? state.invoiceSettings.defaultRate ?? 450) || 450,
-          matchKey: String(c.matchKey || c.naam || '').trim()
-        }));
-      }
-
-      if (parsed && typeof parsed === 'object') {
-        if (Array.isArray(parsed.facturen)) {
-          state.savedInvoices = parsed.facturen;
-        }
-        if (parsed.bedrijf && typeof parsed.bedrijf === 'object') {
-          state.invoiceSettings.companyName = String(parsed.bedrijf.naam || state.invoiceSettings.companyName).trim();
-          state.invoiceSettings.companyAddress = String(parsed.bedrijf.adres || state.invoiceSettings.companyAddress).trim();
-          state.invoiceSettings.companyIban = String(parsed.bedrijf.iban || state.invoiceSettings.companyIban).trim();
-          state.invoiceSettings.companyBtw = String(parsed.bedrijf.btw || state.invoiceSettings.companyBtw).trim();
-          state.invoiceSettings.companyKvk = String(parsed.bedrijf.kvk || state.invoiceSettings.companyKvk).trim();
-        }
-        if (parsed.factuurnr) {
-          const nrStr = String(parsed.factuurnr).trim();
-          state.invoiceSettings.nextNumber = nrStr;
-          state.invoiceSettings.number = nrStr;
-        }
-      }
-    }
-
-    function importInvoiceClientsJSON(event) {
+    function importJSON(event) {
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const cleanText = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
-          const parsed = JSON.parse(cleanText);
-          applyBackupJSONObject(parsed);
-          saveState();
-          hydrateInvoiceInputs();
-          populateInvoiceClientSelect();
-
-          const sel = document.getElementById('inv-klant-select');
-          if (sel && state.invoiceClients.length > 0) {
-            sel.value = '0';
-            onInvoiceClientChange();
-          }
-
-          refreshAll();
-          showToast(`JSON geladen: ${state.invoiceClients.length} klanten & ${state.savedInvoices.length} facturen.`);
+          const p = JSON.parse(String(e.target.result || '').replace(/^\uFEFF/, ''));
+          if (Array.isArray(p.registrations)) state.registrations = p.registrations;
+          if (Array.isArray(p.projects)) state.projects = p.projects;
+          if (Array.isArray(p.clients)) state.clients = p.clients;
+          if (Array.isArray(p.invoiceClients)) state.invoiceClients = p.invoiceClients;
+          if (Array.isArray(p.klanten)) state.invoiceClients = p.klanten;
+          if (Array.isArray(p.savedInvoices)) state.savedInvoices = p.savedInvoices;
+          if (Array.isArray(p.facturen)) state.savedInvoices = p.facturen;
+          if (p.invoiceSettings) state.invoiceSettings = { ...state.invoiceSettings, ...p.invoiceSettings };
+          saveState(); hydrateInvoiceInputs(); populateInvoiceClientSelect(); renderInvoiceLinesEditor(); refreshAll();
+          showToast('JSON geïmporteerd.');
         } catch (err) {
-          console.error('JSON fout:', err);
           showToast(`JSON-fout: ${err.message}`, 'error');
         }
         event.target.value = '';
@@ -1735,93 +1188,110 @@
       reader.readAsText(file);
     }
 
-    function loadUnbilledItemsForClient() {
-      const idx = parseInt(document.getElementById('inv-klant-select').value, 10);
-      const selectedJsonClient = !isNaN(idx) ? state.invoiceClients[idx] : null;
-      const typedName = (document.getElementById('inv-client-name').value || '').trim();
-      const searchKey = (selectedJsonClient?.matchKey || typedName).toLowerCase();
+    function importInvoiceClientsJSON(event) {
+      importJSON(event);
+    }
 
-      if (!searchKey) {
-        showToast('Kies eerst een klant uit de JSON-lijst of vul een klantnaam in.', 'warn');
-        return;
-      }
+    function clearAllData() {
+      if (!confirm('Alle lokale data wissen?')) return;
+      state = structuredClone(EMPTY_STATE);
+      localStorage.removeItem(STORAGE_KEY);
+      hydrateInvoiceInputs(); populateInvoiceClientSelect(); renderInvoiceLinesEditor(); refreshAll();
+      showToast('Lokale data gewist.');
+    }
 
-      const rate = parseFloat(document.getElementById('inv-default-rate').value) || 450;
-      const matches = state.registrations.filter(r =>
-        !r.billed && (r.klant || '').toLowerCase().includes(searchKey)
-      );
+    function populateInvoiceClientSelect() {
+      const sel = document.getElementById('inv-klant-select');
+      const list = state.invoiceClients || [];
+      document.getElementById('inv-json-status').textContent = `${list.length} JSON-klanten`;
+      sel.innerHTML = `<option value="">-- Kies klant of vul handmatig in --</option>` + list.map((c, i) => `<option value="${i}">${escapeHTML(c.naam || c.name || 'Klant')}</option>`).join('');
+      populateSavedInvoicesSelect();
+    }
 
-      if (matches.length === 0) {
-        showToast('Geen ongefactureerde uren gevonden voor deze klant.', 'warn');
-        return;
-      }
+    function populateSavedInvoicesSelect() {
+      const sel = document.getElementById('inv-history-select');
+      const list = state.savedInvoices || [];
+      sel.innerHTML = `<option value="">-- Geen opgeslagen facturen (${list.length}) --</option>` + list.map((inv, i) => `<option value="${i}">#${escapeHTML(inv.nr)} — ${escapeHTML(inv.klant?.naam || '')}</option>`).join('');
+    }
 
-      const newLines = [];
-      matches.forEach(r => {
-        const wMin = calcWorkMinutes(r.van, r.tot, r.pauze);
-        const hoursDec = +(wMin / 60).toFixed(2);
-        if (hoursDec > 0) {
-          newLines.push({
-            desc: `${formatDateNL(r.datum)} — ${r.klant}${r.locatie ? ` (${r.locatie})` : ''}`,
-            qty: hoursDec,
-            rate: rate
-          });
-        }
-        if (Number(r.onkosten) > 0) {
-          newLines.push({
-            desc: `${formatDateNL(r.datum)} — Onkosten (${r.opm || r.locatie || 'declaratie'})`,
-            qty: 1,
-            rate: Number(r.onkosten)
-          });
-        }
-      });
+    function loadSavedInvoiceFromJSON() {
+      const idx = parseInt(document.getElementById('inv-history-select').value, 10);
+      const inv = state.savedInvoices?.[idx];
+      if (!inv) return;
+      state.invoiceSettings.number = String(inv.nr ?? '');
+      state.invoiceSettings.date = inv.datumRaw || state.invoiceSettings.date;
+      state.invoiceSettings.dueLabel = inv.termijn || '30 dagen';
+      state.invoiceSettings.clientName = inv.klant?.naam || '';
+      state.invoiceSettings.clientAddress = inv.klant?.adres || '';
+      state.invoiceSettings.clientContact = inv.klant?.contact || '';
+      state.invoiceSettings.reference = inv.referentie || '';
+      state.invoiceLines = (inv.regels || []).filter(r => r.type !== 'tekst').map(r => ({
+        desc: String(r.o || ''),
+        qty: parseFloat(r.a) || 0,
+        rate: parseFloat(r.p) || 0
+      }));
+      hydrateInvoiceInputs(); renderInvoiceLinesEditor(); renderInvoicePreview();
+      showToast(`Factuur #${inv.nr} geladen.`);
+    }
 
-      state.invoiceLines = newLines;
-      saveState();
-      renderInvoiceLinesEditor();
+    function startNewInvoice() {
+      state.invoiceSettings.number = state.invoiceSettings.nextNumber || '6391';
+      state.invoiceSettings.clientName = '';
+      state.invoiceSettings.clientAddress = '';
+      state.invoiceSettings.clientContact = '';
+      state.invoiceSettings.reference = '';
+      state.invoiceSettings.footerNote = '';
+      state.invoiceLines = [];
+      hydrateInvoiceInputs(); renderInvoiceLinesEditor(); renderInvoicePreview();
+    }
+
+    function onInvoiceClientChange() {
+      const c = state.invoiceClients?.[parseInt(document.getElementById('inv-klant-select').value, 10)];
+      if (!c) return;
+      document.getElementById('inv-client-name').value = c.naam || c.name || '';
+      document.getElementById('inv-client-address').value = c.adres || c.address || '';
+      document.getElementById('inv-client-contact').value = c.contact || '';
+      if (c.tarief) document.getElementById('inv-default-rate').value = c.tarief;
       renderInvoicePreview();
-      showToast(`${matches.length} registraties geladen op de factuur.`);
+    }
+
+    function loadUnbilledItemsForClient() {
+      const key = (document.getElementById('inv-client-name').value || '').trim().toLowerCase();
+      if (!key) return showToast('Vul eerst een klantnaam in.', 'warn');
+      const rate = parseFloat(document.getElementById('inv-default-rate').value) || 450;
+      const matches = state.registrations.filter(r => !r.billed && (r.klant || '').toLowerCase().includes(key));
+      if (!matches.length) return showToast('Geen openstaande uren gevonden.', 'warn');
+      state.invoiceLines = matches.map(r => ({
+        desc: `${formatDateNL(r.datum)} — ${r.klant}`,
+        qty: +(calcWorkMinutes(r.van, r.tot, r.pauze) / 60).toFixed(2) || 1,
+        rate
+      }));
+      saveState(); renderInvoiceLinesEditor(); renderInvoicePreview();
     }
 
     function addInvoiceLine() {
-      const rate = parseFloat(document.getElementById('inv-default-rate').value) || 450;
-      state.invoiceLines.push({ desc: 'AV / Productie werkzaamheden', qty: 1, rate: rate });
-      saveState();
-      renderInvoiceLinesEditor();
-      renderInvoicePreview();
+      state.invoiceLines.push({ desc: '', qty: 1, rate: parseFloat(document.getElementById('inv-default-rate').value) || 450 });
+      saveState(); renderInvoiceLinesEditor(); renderInvoicePreview();
     }
 
-    function removeInvoiceLine(index) {
-      state.invoiceLines.splice(index, 1);
-      saveState();
-      renderInvoiceLinesEditor();
-      renderInvoicePreview();
+    function removeInvoiceLine(i) {
+      state.invoiceLines.splice(i, 1);
+      saveState(); renderInvoiceLinesEditor(); renderInvoicePreview();
     }
 
-    function updateInvoiceLine(index, field, value) {
-      if (!state.invoiceLines[index]) return;
-      if (field === 'desc') {
-        state.invoiceLines[index].desc = value;
-      } else {
-        state.invoiceLines[index][field] = parseFloat(value) || 0;
-      }
-      saveState();
-      renderInvoicePreview();
+    function updateInvoiceLine(i, field, val) {
+      if (!state.invoiceLines[i]) return;
+      state.invoiceLines[i][field] = field === 'desc' ? val : (parseFloat(val) || 0);
+      saveState(); renderInvoicePreview();
     }
 
     function renderInvoiceLinesEditor() {
-      const container = document.getElementById('inv-lines-container');
-      if (!state.invoiceLines.length) {
-        container.innerHTML = `<div class="text-xs text-slate-400 py-2">Nog geen factuurregels. Kies een eerdere factuur hierboven om terug te laden, of klik op "+ Regel toevoegen".</div>`;
-        return;
-      }
-
-      container.innerHTML = state.invoiceLines.map((line, idx) => `
-        <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <input type="text" value="${escapeHTML(line.desc)}" oninput="updateInvoiceLine(${idx}, 'desc', this.value)" placeholder="Omschrijving" class="col-span-6 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
-          <input type="number" value="${line.qty}" step="0.25" min="0" oninput="updateInvoiceLine(${idx}, 'qty', this.value)" title="Aantal" class="col-span-2 rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white text-right" />
-          <input type="number" value="${line.rate}" step="0.50" min="0" oninput="updateInvoiceLine(${idx}, 'rate', this.value)" title="Prijs" class="col-span-3 rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white text-right" />
-          <button type="button" onclick="removeInvoiceLine(${idx})" class="col-span-1 text-center text-rose-600 hover:bg-rose-50 rounded-lg py-1 font-bold text-xs" title="Verwijder regel">✕</button>
+      document.getElementById('inv-lines-container').innerHTML = state.invoiceLines.map((l, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <input type="text" value="${escapeHTML(l.desc)}" oninput="updateInvoiceLine(${i}, 'desc', this.value)" class="col-span-6 min-h-[44px] rounded-lg border border-slate-300 px-2 text-base sm:text-xs bg-white" />
+          <input type="number" value="${l.qty}" step="0.25" oninput="updateInvoiceLine(${i}, 'qty', this.value)" class="col-span-2 min-h-[44px] rounded-lg border border-slate-300 px-2 text-base sm:text-xs bg-white text-right" />
+          <input type="number" value="${l.rate}" step="0.50" oninput="updateInvoiceLine(${i}, 'rate', this.value)" class="col-span-3 min-h-[44px] rounded-lg border border-slate-300 px-2 text-base sm:text-xs bg-white text-right" />
+          <button type="button" onclick="removeInvoiceLine(${i})" class="col-span-1 min-h-[44px] text-rose-600 font-bold">✕</button>
         </div>
       `).join('');
     }
@@ -1829,8 +1299,8 @@
     function syncInvoiceSettingsFromInputs() {
       state.invoiceSettings = {
         ...state.invoiceSettings,
-        number: document.getElementById('inv-number')?.value || '6390',
-        date: document.getElementById('inv-date')?.value || '2027-01-04',
+        number: document.getElementById('inv-number')?.value || '',
+        date: document.getElementById('inv-date')?.value || '',
         dueLabel: document.getElementById('inv-due-label')?.value || '30 dagen',
         vatRate: parseFloat(document.getElementById('inv-vat-rate')?.value) || 0,
         defaultRate: parseFloat(document.getElementById('inv-default-rate')?.value) || 450,
@@ -1851,7 +1321,7 @@
       const s = state.invoiceSettings;
       document.getElementById('inv-number').value = s.number;
       document.getElementById('inv-date').value = s.date;
-      document.getElementById('inv-due-label').value = s.dueLabel || '30 dagen';
+      document.getElementById('inv-due-label').value = s.dueLabel;
       document.getElementById('inv-vat-rate').value = String(s.vatRate);
       document.getElementById('inv-default-rate').value = s.defaultRate;
       document.getElementById('inv-company-name').value = s.companyName;
@@ -1861,83 +1331,57 @@
       document.getElementById('inv-company-iban').value = s.companyIban;
       document.getElementById('inv-client-name').value = s.clientName;
       document.getElementById('inv-client-address').value = s.clientAddress;
-      document.getElementById('inv-client-contact').value = s.clientContact || '';
-      document.getElementById('inv-reference').value = s.reference || '';
-      document.getElementById('inv-footer-note').value = s.footerNote || '';
+      document.getElementById('inv-client-contact').value = s.clientContact;
+      document.getElementById('inv-reference').value = s.reference;
+      document.getElementById('inv-footer-note').value = s.footerNote;
     }
 
     function renderInvoicePreview() {
       syncInvoiceSettingsFromInputs();
       const s = state.invoiceSettings;
-
-      const compName = (s.companyName || 'CHEV-A').trim();
-      document.getElementById('prev-company-name').textContent = compName;
-      document.getElementById('prev-footer-company').textContent = compName;
+      document.getElementById('prev-company-name').textContent = s.companyName || 'CHEV-A';
+      document.getElementById('prev-footer-company').textContent = s.companyName || 'CHEV-A';
       document.getElementById('prev-footer-address').textContent = s.companyAddress || '';
       document.getElementById('prev-company-kvk').textContent = s.companyKvk || '-';
       document.getElementById('prev-company-btw').textContent = s.companyBtw || '-';
       document.getElementById('prev-company-iban').textContent = s.companyIban || '-';
-
       document.getElementById('prev-inv-number').textContent = s.number || '-';
       document.getElementById('prev-inv-date').textContent = formatDateNL(s.date);
       document.getElementById('prev-inv-due').textContent = s.dueLabel || '30 dagen';
-
       document.getElementById('prev-client-name').textContent = s.clientName || '';
       document.getElementById('prev-client-address').textContent = s.clientAddress || '';
 
       const contactLine = document.getElementById('prev-client-contact-line');
-      if (s.clientContact && s.clientContact.trim()) {
-        document.getElementById('prev-client-contact').textContent = s.clientContact.trim();
-        contactLine.classList.remove('hidden');
-      } else {
-        contactLine.classList.add('hidden');
-      }
+      if (s.clientContact) { document.getElementById('prev-client-contact').textContent = s.clientContact; contactLine.classList.remove('hidden'); }
+      else contactLine.classList.add('hidden');
 
       const refLine = document.getElementById('prev-reference-line');
-      if (s.reference && s.reference.trim()) {
-        document.getElementById('prev-reference').textContent = s.reference.trim();
-        refLine.classList.remove('hidden');
-      } else {
-        refLine.classList.add('hidden');
-      }
+      if (s.reference) { document.getElementById('prev-reference').textContent = s.reference; refLine.classList.remove('hidden'); }
+      else refLine.classList.add('hidden');
 
-      const footerNoteEl = document.getElementById('prev-footer-note');
-      if (s.footerNote && s.footerNote.trim()) {
-        footerNoteEl.textContent = s.footerNote.trim();
-        footerNoteEl.classList.remove('hidden');
-      } else {
-        footerNoteEl.classList.add('hidden');
-      }
+      const noteEl = document.getElementById('prev-footer-note');
+      if (s.footerNote) { noteEl.textContent = s.footerNote; noteEl.classList.remove('hidden'); }
+      else noteEl.classList.add('hidden');
 
-      let subtotal = 0;
-      const linesBody = document.getElementById('prev-lines-body');
-      if (!state.invoiceLines.length) {
-        linesBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Geen factuurregels</td></tr>`;
-      } else {
-        linesBody.innerHTML = state.invoiceLines.map(line => {
-          const qty = Number(line.qty) || 0;
-          const rate = Number(line.rate) || 0;
-          const rowTotal = qty * rate;
-          subtotal += rowTotal;
-          const qtyFormatted = Number.isInteger(qty) ? String(qty) : String(qty).replace('.', ',');
-          return `
-            <tr class="align-top">
-              <td class="py-2 px-2.5 text-slate-800 whitespace-pre-line">${escapeHTML(line.desc || '-')}</td>
-              <td class="py-2 px-2 text-right tabular-nums">${qtyFormatted}</td>
-              <td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rate)}</td>
-              <td class="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">${formatInvoiceMoney(rowTotal)}</td>
-            </tr>
-          `;
-        }).join('');
-      }
+      let sub = 0;
+      document.getElementById('prev-lines-body').innerHTML = state.invoiceLines.length ? state.invoiceLines.map(l => {
+        const amt = (Number(l.qty) || 0) * (Number(l.rate) || 0);
+        sub += amt;
+        return `
+          <tr>
+            <td class="py-2 px-2.5">${escapeHTML(l.desc)}</td>
+            <td class="py-2 px-2 text-right font-mono">${l.qty}</td>
+            <td class="py-2 px-2 text-right font-mono">${formatEUR(l.rate)}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${formatEUR(amt)}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="4" class="py-6 text-center text-slate-400">Geen factuurregels</td></tr>`;
 
-      const vatAmount = subtotal * ((Number(s.vatRate) || 0) / 100);
-      const total = subtotal + vatAmount;
-
-      document.getElementById('prev-subtotal').textContent = formatInvoiceMoney(subtotal);
+      const btw = sub * ((Number(s.vatRate) || 0) / 100);
+      document.getElementById('prev-subtotal').textContent = formatEUR(sub);
       document.getElementById('prev-vat-pct').textContent = s.vatRate;
-      document.getElementById('prev-vat-amount').textContent = formatInvoiceMoney(vatAmount);
-      document.getElementById('prev-total').textContent = formatInvoiceMoney(total);
+      document.getElementById('prev-vat-amount').textContent = formatEUR(btw);
+      document.getElementById('prev-total').textContent = formatEUR(sub + btw);
       saveState();
     }
 
@@ -1945,498 +1389,129 @@
       syncInvoiceSettingsFromInputs();
       const s = state.invoiceSettings;
       const nr = String(s.number || '').trim();
+      if (!nr || !state.invoiceLines.length) return showToast('Vul factuurnummer en regels in.', 'warn');
 
-      if (!nr) {
-        showToast('Vul eerst een factuurnummer in.', 'warn');
-        return;
-      }
-
-      if (!Array.isArray(state.invoiceLines) || state.invoiceLines.length === 0) {
-        showToast('Voeg minimaal één factuurregel toe voordat je opslaat.', 'warn');
-        return;
-      }
-
-      const regels = state.invoiceLines.map(line => ({
-        o: String(line.desc || '').trim(),
-        a: Number(line.qty) || 0,
-        p: Number(line.rate) || 0
-      }));
-
-      if (s.footerNote && s.footerNote.trim()) {
-        s.footerNote.trim().split('\n').forEach(noteLine => {
-          const cleanNote = noteLine.trim();
-          if (cleanNote) {
-            regels.push({ type: 'tekst', o: cleanNote, a: 0, p: 0 });
-          }
-        });
-      }
-
-      const subtotal = state.invoiceLines.reduce((sum, line) => {
-        return sum + ((Number(line.qty) || 0) * (Number(line.rate) || 0));
-      }, 0);
-
-      const vatRate = Number(s.vatRate) || 0;
-      const vatAmount = subtotal * (vatRate / 100);
-      const total = subtotal + vatAmount;
-
-      const savedRecord = {
+      const sub = state.invoiceLines.reduce((a, l) => a + ((Number(l.qty) || 0) * (Number(l.rate) || 0)), 0);
+      const btw = sub * ((Number(s.vatRate) || 0) / 100);
+      const record = {
         nr,
-        datumRaw: s.date || '',
+        datumRaw: s.date,
         datumNice: formatDateNL(s.date),
-        termijn: s.dueLabel || '30 dagen',
-        referentie: s.reference || '',
-        klant: {
-          naam: s.clientName || '',
-          adres: s.clientAddress || '',
-          contact: s.clientContact || ''
-        },
-        bedrijf: {
-          naam: s.companyName || '',
-          adres: s.companyAddress || '',
-          iban: s.companyIban || '',
-          btw: s.companyBtw || '',
-          kvk: s.companyKvk || ''
-        },
-        regels,
-        sub: Number(subtotal.toFixed(2)),
-        btw: Number(vatAmount.toFixed(2)),
-        tot: Number(total.toFixed(2))
+        termijn: s.dueLabel,
+        referentie: s.reference,
+        klant: { naam: s.clientName, adres: s.clientAddress, contact: s.clientContact },
+        regels: state.invoiceLines.map(l => ({ o: l.desc, a: l.qty, p: l.rate })),
+        sub: +sub.toFixed(2),
+        btw: +btw.toFixed(2),
+        tot: +(sub + btw).toFixed(2)
       };
 
-      if (!Array.isArray(state.savedInvoices)) {
-        state.savedInvoices = [];
-      }
-
-      const existingIdx = state.savedInvoices.findIndex(inv => String(inv.nr).trim() === nr);
-      if (existingIdx !== -1) {
-        state.savedInvoices[existingIdx] = savedRecord;
-        showToast(`Factuur #${nr} bijgewerkt in geschiedenis.`);
-      } else {
-        state.savedInvoices.unshift(savedRecord);
-        const parsedNr = parseInt(nr, 10);
-        if (!isNaN(parsedNr)) {
-          const nextNr = String(parsedNr + 1);
-          state.invoiceSettings.nextNumber = nextNr;
-          state.invoiceSettings.number = nextNr;
+      const idx = state.savedInvoices.findIndex(x => String(x.nr).trim() === nr);
+      if (idx !== -1) state.savedInvoices[idx] = record;
+      else {
+        state.savedInvoices.unshift(record);
+        const parsed = parseInt(nr, 10);
+        if (!isNaN(parsed)) {
+          state.invoiceSettings.number = String(parsed + 1);
+          state.invoiceSettings.nextNumber = String(parsed + 2);
         }
-        showToast(`Factuur #${nr} opgeslagen in geschiedenis.`);
       }
-
-      saveState();
-      populateSavedInvoicesSelect();
-      hydrateInvoiceInputs();
-      refreshAll();
+      saveState(); hydrateInvoiceInputs(); refreshAll();
+      showToast(`Factuur #${nr} opgeslagen.`);
     }
 
     function markInvoiceItemsBilled() {
-      const idx = parseInt(document.getElementById('inv-klant-select').value, 10);
-      const selectedJsonClient = !isNaN(idx) ? state.invoiceClients[idx] : null;
-      const typedName = (document.getElementById('inv-client-name').value || '').trim();
-      const searchKey = (selectedJsonClient?.matchKey || typedName).toLowerCase();
-
-      if (!searchKey) {
-        showToast('Geen klantnaam gevonden om uren op te markeren.', 'warn');
-        return;
-      }
-
-      let count = 0;
-      state.registrations.forEach(r => {
-        if (!r.billed && (r.klant || '').toLowerCase().includes(searchKey)) {
-          r.billed = true;
-          count++;
-        }
-      });
-
-      saveState();
-      refreshAll();
-      showToast(`${count} registraties gemarkeerd als gefactureerd.`);
+      const key = (document.getElementById('inv-client-name').value || '').trim().toLowerCase();
+      if (!key) return;
+      state.registrations.forEach(r => { if ((r.klant || '').toLowerCase().includes(key)) r.billed = true; });
+      saveState(); refreshAll();
+      showToast('Uren gemarkeerd als gefactureerd.');
     }
 
-    function saveProject(event) {
-      event.preventDefault();
-      const editId = document.getElementById('proj-edit-id').value;
-      const proj = {
-        id: editId || ('proj-' + Date.now()),
+    function saveProject(e) {
+      e.preventDefault();
+      state.projects.unshift({
+        id: 'proj-' + Date.now(),
         naam: document.getElementById('proj-naam').value.trim(),
         status: document.getElementById('proj-status').value,
         uren: parseFloat(document.getElementById('proj-uren').value) || 0,
         omzet: parseFloat(document.getElementById('proj-omzet').value) || 0,
         kosten: parseFloat(document.getElementById('proj-kosten').value) || 0,
         notities: document.getElementById('proj-notities').value.trim()
-      };
-
-      if (editId) {
-        const idx = state.projects.findIndex(p => p.id === editId);
-        if (idx !== -1) state.projects[idx] = proj;
-        showToast('Eigen project bijgewerkt.');
-      } else {
-        state.projects.unshift(proj);
-        showToast('Nieuw eigen project toegevoegd.');
-      }
-
-      saveState();
-      resetProjectForm();
-      refreshAll();
-    }
-
-    function editProject(id) {
-      const p = state.projects.find(item => item.id === id);
-      if (!p) return;
-      document.getElementById('proj-edit-id').value = p.id;
-      document.getElementById('proj-naam').value = p.naam;
-      document.getElementById('proj-status').value = p.status || 'Actief';
-      document.getElementById('proj-uren').value = p.uren || 0;
-      document.getElementById('proj-omzet').value = p.omzet || 0;
-      document.getElementById('proj-kosten').value = p.kosten || 0;
-      document.getElementById('proj-notities').value = p.notities || '';
-
-      document.getElementById('proj-form-title').textContent = 'Eigen Project Bewerken';
-      document.getElementById('proj-submit-btn').textContent = 'Wijzigingen opslaan';
-      document.getElementById('proj-cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('proj-naam').focus();
-    }
-
-    function resetProjectForm() {
-      document.getElementById('proj-edit-id').value = '';
+      });
       document.getElementById('proj-form').reset();
-      document.getElementById('proj-form-title').textContent = 'Eigen Project Toevoegen of Aanpassen';
-      document.getElementById('proj-submit-btn').textContent = 'Project opslaan';
-      document.getElementById('proj-cancel-edit-btn').classList.add('hidden');
-    }
-
-    function deleteProject(id) {
-      state.projects = state.projects.filter(p => p.id !== id);
-      saveState();
-      refreshAll();
-      showToast('Eigen project verwijderd.');
+      saveState(); refreshAll();
     }
 
     function renderProjectsGrid() {
-      const grid = document.getElementById('projects-grid');
       document.getElementById('badge-proj-count').textContent = state.projects.length;
-
-      if (!state.projects.length) {
-        grid.innerHTML = `
-          <div class="md:col-span-2 xl:col-span-3 bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400 text-sm">
-            Nog geen eigen projecten aangemaakt. Vul het formulier hierboven in om te starten.
+      document.getElementById('projects-grid').innerHTML = state.projects.length ? state.projects.map(p => `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <h3 class="font-bold text-slate-900">${escapeHTML(p.naam)}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100">${escapeHTML(p.status)}</span>
           </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = state.projects.map(p => {
-        const winst = (Number(p.omzet) || 0) - (Number(p.kosten) || 0);
-        const effUurprijs = Number(p.uren) > 0 ? winst / Number(p.uren) : 0;
-        const statusColors = {
-          'Actief': 'bg-emerald-100 text-emerald-800',
-          'In voorbereiding': 'bg-blue-100 text-blue-800',
-          'Afgerond': 'bg-slate-200 text-slate-800',
-          'Gepauzeerd': 'bg-amber-100 text-amber-800'
-        };
-        const badgeStyle = statusColors[p.status] || 'bg-slate-100 text-slate-700';
-
-        return `
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHTML(p.naam)}</h3>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${badgeStyle}">${escapeHTML(p.status || 'Actief')}</span>
-              </div>
-              <p class="text-xs text-slate-500 min-h-[2rem]">${escapeHTML(p.notities || 'Geen notities toegevoegd.')}</p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs">
-              <div>
-                <span class="text-slate-400 block">Omzet (excl. btw)</span>
-                <strong class="text-slate-900">${formatEUR(p.omzet)}</strong>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Kosten (excl. btw)</span>
-                <strong class="text-slate-800">${formatEUR(p.kosten)}</strong>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Netto resultaat</span>
-                <strong class="${winst >= 0 ? 'text-[#059669]' : 'text-rose-600'}">${formatEUR(winst)}</strong>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Manuren / Uurprijs</span>
-                <strong class="text-[#2563EB]">${(Number(p.uren) || 0).toString().replace('.', ',')}u (${formatEUR(effUurprijs)})</strong>
-              </div>
-            </div>
-
-            <div class="flex justify-end gap-2 pt-1 border-t border-slate-100">
-              <button type="button" onclick="editProject('${p.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 transition">Bewerken</button>
-              <button type="button" onclick="deleteProject('${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition">Verwijderen</button>
-            </div>
+          <p class="text-xs text-slate-500">${escapeHTML(p.notities)}</p>
+          <div class="text-xs pt-2 border-t border-slate-100 flex justify-between">
+            <span>Omzet: <strong>${formatEUR(p.omzet)}</strong></span>
+            <span>Uren: <strong>${p.uren}u</strong></span>
           </div>
-        `;
-      }).join('');
+        </div>
+      `).join('') : `<div class="col-span-full bg-white rounded-2xl p-6 text-center text-slate-400 text-xs">Nog geen projecten.</div>`;
     }
 
-    function addClient(event) {
-      event.preventDefault();
-      const naam = document.getElementById('client-naam').value.trim();
-      if (!naam) return;
-      const tarief = parseFloat(document.getElementById('client-tarief').value) || 0;
-      const kmInfo = document.getElementById('client-km').value.trim();
-      const notitie = document.getElementById('client-notitie').value.trim();
-
+    function addClient(e) {
+      e.preventDefault();
       state.clients.unshift({
         id: 'cl-' + Date.now(),
-        naam,
-        tarief,
-        kmInfo,
-        notitie
+        naam: document.getElementById('client-naam').value.trim(),
+        tarief: parseFloat(document.getElementById('client-tarief').value) || 0,
+        kmInfo: document.getElementById('client-km').value.trim()
       });
-
-      saveState();
       document.getElementById('client-form').reset();
-      document.getElementById('client-tarief').value = '45';
-      refreshAll();
-      showToast('Relatie toegevoegd aan Klanten & Tarieven.');
-    }
-
-    function updateClientRate(id, newRate) {
-      const c = state.clients.find(item => item.id === id);
-      if (!c) return;
-      c.tarief = parseFloat(newRate) || 0;
-      saveState();
+      saveState(); refreshAll();
     }
 
     function deleteClient(id) {
-      state.clients = state.clients.filter(item => item.id !== id);
-      saveState();
-      refreshAll();
-      showToast('Klant verwijderd.');
+      state.clients = state.clients.filter(c => c.id !== id);
+      saveState(); refreshAll();
     }
 
     function renderClientsTable() {
-      const q = (document.getElementById('client-search').value || '').toLowerCase().trim();
-
-      const map = new Map();
-      state.clients.forEach(c => {
-        map.set(c.naam.toLowerCase(), { ...c, mins: 0, km: 0, custom: true });
-      });
-
-      state.registrations.forEach(r => {
-        const rawName = (r.klant || '').trim();
-        if (!rawName) return;
-        const key = rawName.toLowerCase();
-        const wMin = calcWorkMinutes(r.van, r.tot, r.pauze) + (Number(r.reis) || 0);
-        if (map.has(key)) {
-          const item = map.get(key);
-          item.mins += wMin;
-          item.km += Number(r.km) || 0;
-        }
-      });
-
-      const datalistNames = new Set([
-        ...state.clients.map(c => c.naam),
-        ...state.registrations.map(r => r.klant).filter(Boolean)
-      ]);
-      document.getElementById('klanten-datalist').innerHTML = Array.from(datalistNames)
-        .sort((a, b) => a.localeCompare(b, 'nl'))
-        .map(n => `<option value="${escapeHTML(n)}"></option>`)
-        .join('');
-
-      const allItems = Array.from(map.values()).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-      document.getElementById('badge-klant-count').textContent = allItems.length;
-
-      const filtered = q
-        ? allItems.filter(i => `${i.naam} ${i.kmInfo || ''} ${i.notitie || ''}`.toLowerCase().includes(q))
-        : allItems;
-
-      const tbody = document.getElementById('clients-table-body');
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Geen klanten gevonden.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(item => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="py-3 px-4 font-semibold text-slate-900">${escapeHTML(item.naam)}</td>
-          <td class="py-3 px-3 text-right font-mono text-slate-700">${formatHHMM(item.mins)}</td>
-          <td class="py-3 px-3 text-right font-mono text-slate-600">${item.km.toFixed(0)} km</td>
-          <td class="py-3 px-3 text-right">
-            <input type="number" value="${item.tarief}" step="0.50" min="0" onchange="updateClientRate('${item.id}', this.value)" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right font-mono text-xs" />
-          </td>
-          <td class="py-3 px-3 text-slate-600">${escapeHTML(item.kmInfo || '-')}</td>
-          <td class="py-3 px-3 text-slate-500">${escapeHTML(item.notitie || '-')}</td>
-          <td class="py-3 px-4 text-right">
-            <button type="button" onclick="deleteClient('${item.id}')" class="text-rose-600 hover:underline font-semibold">Wis</button>
-          </td>
+      document.getElementById('badge-klant-count').textContent = state.clients.length;
+      document.getElementById('klanten-datalist').innerHTML = state.clients.map(c => `<option value="${escapeHTML(c.naam)}"></option>`).join('');
+      document.getElementById('clients-table-body').innerHTML = state.clients.length ? state.clients.map(c => `
+        <tr>
+          <td class="py-3 px-4 font-semibold">${escapeHTML(c.naam)}</td>
+          <td class="py-3 px-3 text-right font-mono">0:00</td>
+          <td class="py-3 px-3 text-right font-mono">0 km</td>
+          <td class="py-3 px-3 text-right font-mono">${formatEUR(c.tarief)}</td>
+          <td class="py-3 px-3 text-slate-500">${escapeHTML(c.kmInfo || '-')}</td>
+          <td class="py-3 px-4 text-right"><button type="button" onclick="deleteClient('${c.id}')" class="text-rose-600 font-semibold">Wis</button></td>
         </tr>
-      `).join('');
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Geen klanten.</td></tr>`;
     }
 
     function renderTaxTab() {
       const kmRate = parseFloat(document.getElementById('tax-km-rate').value) || 0;
-      const extraCosts = parseFloat(document.getElementById('tax-extra-costs').value) || 0;
+      const extra = parseFloat(document.getElementById('tax-extra-costs').value) || 0;
       const ibRate = parseFloat(document.getElementById('tax-ib-rate').value) || 0;
+      const km = state.registrations.reduce((a, r) => a + (Number(r.km) || 0), 0);
+      const regCosts = state.registrations.reduce((a, r) => a + (Number(r.onkosten) || 0), 0);
+      const inv = getInvoicesTotals();
+      const kmDed = km * kmRate;
+      const costs = regCosts + extra;
+      const profit = inv.subtotal - costs - kmDed;
+      const reserve = inv.vat + Math.max(0, profit) * (ibRate / 100);
 
-      const totalKm = state.registrations.reduce((acc, r) => acc + (Number(r.km) || 0), 0);
-      const regExpenses = state.registrations.reduce((acc, r) => acc + (Number(r.onkosten) || 0), 0);
-      const invTotals = getInvoicesTotals();
-
-      const kmDeduction = totalKm * kmRate;
-      const totalKosten = regExpenses + extraCosts;
-      const winst = invTotals.subtotal - totalKosten - kmDeduction;
-      const ibReserve = Math.max(0, winst) * (ibRate / 100);
-      const totalReserve = invTotals.vat + ibReserve;
-
-      document.getElementById('tax-invoice-count-label').textContent = invTotals.count > 0
-        ? `${invTotals.count} verstuurde facturen meegenomen (incl. ${formatEUR(invTotals.total)} totaal)`
-        : 'Nog geen verstuurde facturen in JSON geladen — laad JSON op tab 3 of sla een factuur op';
-
-      document.getElementById('tax-km-total').textContent = totalKm.toFixed(0);
-      document.getElementById('tax-sum-omzet').textContent = formatEUR(invTotals.subtotal);
-      document.getElementById('tax-sum-kosten').textContent = formatEUR(totalKosten);
-      document.getElementById('tax-sum-km').textContent = formatEUR(kmDeduction);
-      document.getElementById('tax-sum-winst').textContent = formatEUR(winst);
-      document.getElementById('tax-sum-btw').textContent = formatEUR(invTotals.vat);
-      document.getElementById('tax-sum-reserve').textContent = formatEUR(totalReserve);
-    }
-
-    function exportCSV() {
-      const headers = ['Datum', 'Klant', 'Locatie', 'Van', 'Tot', 'Pauze_min', 'Reis_min', 'Vervoer', 'KM', 'Onkosten', 'Opmerkingen', 'Gefactureerd'];
-      const rows = state.registrations.map(r => [
-        r.datum, r.klant, r.locatie, r.van, r.tot, r.pauze, r.reis, r.vervoer, r.km, r.onkosten, r.opm, r.billed ? 'Ja' : 'Nee'
-      ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(';'));
-
-      const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'uren-ritten-2026-2027.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSV-bestand geëxporteerd.');
-    }
-
-    function exportJSON(customFilename = 'chev-a-admin-backup.json') {
-      saveState();
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = customFilename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('JSON-backup gedownload.');
-    }
-
-    function openNewYearModal() {
-      document.getElementById('new-year-modal').classList.remove('hidden');
-    }
-
-    function closeNewYearModal() {
-      document.getElementById('new-year-modal').classList.add('hidden');
-    }
-
-    function confirmStart2027() {
-      exportJSON('chev-a-admin-2026-archief.json');
-      state.registrations = [];
-      state.projects = [];
-      state.invoiceSettings.date = '2027-01-04';
-      const currentNr = parseInt(state.invoiceSettings.number, 10);
-      if (!isNaN(currentNr)) {
-        const nextNr = String(currentNr + 1);
-        state.invoiceSettings.number = nextNr;
-        state.invoiceSettings.nextNumber = String(currentNr + 2);
-      }
-      state.invoiceLines = [];
-      saveState();
-      document.getElementById('reg-datum').value = '2027-01-04';
-      if (document.getElementById('reg-year-filter')) {
-        document.getElementById('reg-year-filter').value = '2027';
-      }
-      hydrateInvoiceInputs();
-      renderInvoiceLinesEditor();
-      closeNewYearModal();
-      refreshAll();
-      showToast('2026-archief opgeslagen en 2027 schoon gestart.');
-    }
-
-    function importJSON(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const cleanText = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
-          const incoming = JSON.parse(cleanText);
-          let addedRegs = 0;
-          let addedProjs = 0;
-
-          if (Array.isArray(incoming.registrations)) {
-            const existingIds = new Set(state.registrations.map(r => r.id));
-            incoming.registrations.forEach(r => {
-              if (!r.id || existingIds.has(r.id)) {
-                r.id = 'reg-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-              }
-              state.registrations.push(r);
-              addedRegs++;
-            });
-          }
-
-          if (Array.isArray(incoming.projects)) {
-            const existingProjIds = new Set(state.projects.map(p => p.id));
-            incoming.projects.forEach(p => {
-              if (!p.id || existingProjIds.has(p.id)) {
-                p.id = 'proj-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-              }
-              state.projects.push(p);
-              addedProjs++;
-            });
-          }
-
-          if (Array.isArray(incoming.clients)) {
-            state.clients = incoming.clients;
-          }
-
-          if (Array.isArray(incoming.invoiceClients)) {
-            state.invoiceClients = incoming.invoiceClients;
-          }
-
-          if (Array.isArray(incoming.savedInvoices)) {
-            state.savedInvoices = incoming.savedInvoices;
-          }
-
-          applyBackupJSONObject(incoming);
-
-          saveState();
-          hydrateInvoiceInputs();
-          populateInvoiceClientSelect();
-          refreshAll();
-          showToast(`Geïmporteerd: ${state.invoiceClients.length} klanten, ${state.savedInvoices.length} facturen, +${addedRegs} uren, +${addedProjs} projecten.`);
-        } catch (err) {
-          console.error('JSON import fout:', err);
-          showToast(`Kon JSON niet lezen: ${err.message}`, 'error');
-        }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
-    }
-
-    function openResetModal() {
-      document.getElementById('reset-modal').classList.remove('hidden');
-    }
-
-    function closeResetModal() {
-      document.getElementById('reset-modal').classList.add('hidden');
-    }
-
-    function confirmReset2026() {
-      state = structuredClone(DEFAULT_DATA);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      document.getElementById('reg-datum').value = getDefaultEntryDate();
-      hydrateInvoiceInputs();
-      populateInvoiceClientSelect();
-      renderInvoiceLinesEditor();
-      closeResetModal();
-      refreshAll();
-      showToast('Google Sheet-data 2026 hersteld.');
+      document.getElementById('tax-invoice-count-label').textContent = `${inv.count} facturen`;
+      document.getElementById('tax-km-total').textContent = km.toFixed(0);
+      document.getElementById('tax-sum-omzet').textContent = formatEUR(inv.subtotal);
+      document.getElementById('tax-sum-kosten').textContent = formatEUR(costs);
+      document.getElementById('tax-sum-km').textContent = formatEUR(kmDed);
+      document.getElementById('tax-sum-winst').textContent = formatEUR(profit);
+      document.getElementById('tax-sum-btw').textContent = formatEUR(inv.vat);
+      document.getElementById('tax-sum-reserve').textContent = formatEUR(reserve);
     }
 
     function refreshAll() {
@@ -2450,7 +1525,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('reg-datum').value = getDefaultEntryDate();
+      resetRegForm();
       hydrateInvoiceInputs();
       populateInvoiceClientSelect();
       renderInvoiceLinesEditor();
